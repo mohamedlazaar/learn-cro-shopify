@@ -25,7 +25,9 @@ import { MODULES } from '../data/modules';
 import { useProgress } from '../context/ProgressContext';
 import { useLanguage } from '../context/LanguageContext';
 import { CodeBlock } from '../components/ui/CodeBlock';
+import { LessonFocusToolkit } from '../components/ui/LessonFocusToolkit';
 import { getLessonLanguageContent, translateTextContentToArabic } from '../services/lessonLanguageService';
+import { simplifyEnglishText, extractLessonKeyTerms } from '../services/simpleEnglishService';
 import type { LessonSection } from '../types/curriculum';
 import { registerConceptForReview } from '../services/spacedReviewService';
 import './LessonPage.css';
@@ -82,12 +84,29 @@ function renderListItemContent(rawLine: string): React.ReactNode {
 
 /**
  * Renders section prose into calm, high-legibility paragraphs and structured lists.
+ * Supports optional click-to-spotlight mode to help with reading concentration.
  */
-function renderStructuredLessonProse(body: string): React.ReactNode {
+function renderStructuredLessonProse(
+  body: string,
+  spotlight?: {
+    enabled: boolean;
+    activeBlock: number | null;
+    onSelectBlock: (idx: number) => void;
+  }
+): React.ReactNode {
   const blocks = body
     .split('\n\n')
     .map((b) => b.trim())
     .filter(Boolean);
+
+  const getSpotlightClass = (bIdx: number) => {
+    if (!spotlight?.enabled || spotlight.activeBlock === null) {
+      return spotlight?.enabled ? 'lp-spotlight-selectable' : '';
+    }
+    return spotlight.activeBlock === bIdx
+      ? 'lp-spotlight-selectable is-spotlight-active'
+      : 'lp-spotlight-selectable is-spotlight-dimmed';
+  };
 
   return (
     <div className="lp-structured-prose">
@@ -103,7 +122,11 @@ function renderStructuredLessonProse(body: string): React.ReactNode {
           const items = introLine ? lines.slice(1) : lines;
 
           return (
-            <div key={bIdx} className="lp-list-group">
+            <div
+              key={bIdx}
+              className={`lp-list-group ${getSpotlightClass(bIdx)}`}
+              onClick={() => spotlight?.enabled && spotlight.onSelectBlock(bIdx)}
+            >
               {introLine && (
                 <p className="lp-list-intro">
                   {renderCleanInlineText(introLine)}
@@ -125,7 +148,15 @@ function renderStructuredLessonProse(body: string): React.ReactNode {
           );
         }
 
-        return <p key={bIdx}>{renderCleanInlineText(block)}</p>;
+        return (
+          <p
+            key={bIdx}
+            className={getSpotlightClass(bIdx)}
+            onClick={() => spotlight?.enabled && spotlight.onSelectBlock(bIdx)}
+          >
+            {renderCleanInlineText(block)}
+          </p>
+        );
       })}
     </div>
   );
@@ -151,6 +182,61 @@ export const LessonPage: React.FC = () => {
   const simpleEnData = languageContent?.simpleEnglish;
 
   const [readProgress, setReadProgress] = useState(0);
+
+  // Concentration states
+  const [focusStepMode, setFocusStepMode] = useState<boolean>(() => {
+    return localStorage.getItem('cro_focus_step_mode') === 'true';
+  });
+  const [stepState, setStepState] = useState<{ slug: string; step: number }>({
+    slug: slug || '',
+    step: 0,
+  });
+  const currentStep = stepState.slug === (slug || '') ? stepState.step : 0;
+  const setCurrentStep = (val: number | ((prev: number) => number)) => {
+    setStepState((prev) => {
+      const base = prev.slug === (slug || '') ? prev.step : 0;
+      const next = typeof val === 'function' ? val(base) : val;
+      return { slug: slug || '', step: next };
+    });
+  };
+
+  const [readingSpotlight, setReadingSpotlight] = useState<boolean>(() => {
+    return localStorage.getItem('cro_reading_spotlight') === 'true';
+  });
+  const [spotlightTarget, setSpotlightTarget] = useState<{
+    slug: string;
+    sectionIdx: number;
+    blockIdx: number;
+  } | null>(null);
+  const activeSpotlight =
+    spotlightTarget && spotlightTarget.slug === (slug || '') ? spotlightTarget : null;
+  const [zenMode, setZenMode] = useState<boolean>(false);
+  const [showKeyTerms, setShowKeyTerms] = useState<boolean>(true);
+
+  const keyTerms = useMemo(() => {
+    if (!lesson) return [];
+    return extractLessonKeyTerms(lesson);
+  }, [lesson]);
+
+  const handleToggleFocusStepMode = (val: boolean) => {
+    setFocusStepMode(val);
+    setCurrentStep(0);
+    localStorage.setItem('cro_focus_step_mode', String(val));
+  };
+
+  const handleToggleReadingSpotlight = (val: boolean) => {
+    setReadingSpotlight(val);
+    setSpotlightTarget(null);
+    localStorage.setItem('cro_reading_spotlight', String(val));
+  };
+
+  // Toggle Zen Mode class on document.body
+  useEffect(() => {
+    document.body.classList.toggle('lp-zen-mode', zenMode);
+    return () => {
+      document.body.classList.remove('lp-zen-mode');
+    };
+  }, [zenMode]);
 
   // Deep concentration reader font and size preferences
   const [readingFont, setReadingFont] = useState<'focus-sans' | 'editorial-serif'>(() => {
@@ -307,13 +393,15 @@ export const LessonPage: React.FC = () => {
         </div>
 
         <h1 className="lp-title">
-          {isArabic && arData ? arData.title : lesson.title}
+          {isArabic && arData
+            ? arData.title
+            : simplifyEnglishText(lesson.title)}
         </h1>
 
         <p className="lp-overview-lead">
           {isArabic && arData
             ? arData.subtitle || arData.keyTakeaway || arData.objectives[0]
-            : simpleEnData?.coreIdea || lesson.objectives[0]}
+            : simpleEnData?.coreIdea || simplifyEnglishText(lesson.objectives[0])}
         </p>
 
         <div className="lp-objectives-box">
@@ -321,7 +409,10 @@ export const LessonPage: React.FC = () => {
             {isArabic ? 'ماذا ستتعلم في هذا الدرس:' : 'What you will learn:'}
           </div>
           <ul className="lp-objectives-list">
-            {(isArabic && arData ? arData.objectives : lesson.objectives).map((obj: string, idx: number) => (
+            {(isArabic && arData
+              ? arData.objectives
+              : lesson.objectives.map((o) => simplifyEnglishText(o))
+            ).map((obj: string, idx: number) => (
               <li key={idx} className="lp-objective-item">
                 <Check size={14} className="lp-objective-check" />
                 <span>{obj}</span>
@@ -329,22 +420,104 @@ export const LessonPage: React.FC = () => {
             ))}
           </ul>
         </div>
+
+        {/* Key Words in Simple English (helpful for non-native English professionals) */}
+        {!isArabic && keyTerms.length > 0 && (
+          <div className="lp-terms-card">
+            <div className="lp-terms-header">
+              <span className="lp-terms-title">Key Words in Simple English</span>
+              <button
+                type="button"
+                className="lp-terms-toggle"
+                onClick={() => setShowKeyTerms((s) => !s)}
+              >
+                {showKeyTerms ? 'Hide' : `Show (${keyTerms.length})`}
+              </button>
+            </div>
+            {showKeyTerms && (
+              <div className="lp-terms-grid">
+                {keyTerms.map((item, tIdx) => (
+                  <div key={tIdx} className="lp-term-pill">
+                    <div className="lp-term-name">{item.term}</div>
+                    <div className="lp-term-meaning">{item.simpleMeaning}</div>
+                    <div className="lp-term-example">Example: {item.example}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </header>
 
-      {/* 2. Uninterrupted Core Lesson Sections */}
+      {/* Concentration Toolkit */}
+      <LessonFocusToolkit
+        key={lesson.id}
+        lessonId={lesson.id}
+        isArabic={isArabic}
+        focusStepMode={focusStepMode}
+        onToggleFocusStepMode={handleToggleFocusStepMode}
+        readingSpotlight={readingSpotlight}
+        onToggleReadingSpotlight={handleToggleReadingSpotlight}
+        zenMode={zenMode}
+        onToggleZenMode={setZenMode}
+      />
+
+      {/* Step-by-Step Focus Mode Progress Bar */}
+      {focusStepMode && (
+        <div className="lp-step-bar" role="navigation" aria-label="Lesson focus steps">
+          <div className="lp-step-info">
+            <span className="lp-step-badge">
+              {isArabic
+                ? `الخطوة ${currentStep + 1} من ${lesson.sections.length + 1}`
+                : `Step ${currentStep + 1} of ${lesson.sections.length + 1}`}
+            </span>
+            <span className="lp-step-hint">
+              {isArabic
+                ? 'ركّز على هذا الجزء فقط الآن'
+                : 'Focus on just this one part right now'}
+            </span>
+          </div>
+          <div className="lp-step-dots">
+            {Array.from({ length: lesson.sections.length + 1 }).map((_, sIdx) => (
+              <button
+                key={sIdx}
+                type="button"
+                className={`lp-step-dot ${sIdx === currentStep ? 'is-current' : ''} ${
+                  sIdx < currentStep ? 'is-done' : ''
+                }`}
+                onClick={() => {
+                  setCurrentStep(sIdx);
+                  setSpotlightTarget(null);
+                }}
+                title={
+                  sIdx < lesson.sections.length
+                    ? `Step ${sIdx + 1}`
+                    : 'Summary & Self-Check'
+                }
+              >
+                {sIdx < lesson.sections.length ? sIdx + 1 : '✓'}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 2. Core Lesson Sections (Full Page OR One Step at a Time) */}
       <div className="lp-sections-stack">
         {lesson.sections.map((section, idx) => {
+          if (focusStepMode && idx !== currentStep) return null;
+
           const arSec = arData?.sections?.[idx];
           const sectionTitle = isArabic
             ? arSec?.heading || translateTextContentToArabic(section.heading)
-            : section.heading;
+            : simplifyEnglishText(section.heading);
           const sectionBody = isArabic
             ? arSec?.body || translateTextContentToArabic(section.body)
-            : section.body;
+            : simplifyEnglishText(section.body, { splitLongParagraphs: true });
           const calloutText = section.callout
             ? isArabic
               ? arSec?.calloutText || translateTextContentToArabic(section.callout.text)
-              : section.callout.text
+              : simplifyEnglishText(section.callout.text)
             : null;
           const calloutCfg = section.callout ? CALLOUT_CONFIG[section.callout.type] : null;
           const CalloutIcon = calloutCfg ? calloutCfg.icon : null;
@@ -365,7 +538,19 @@ export const LessonPage: React.FC = () => {
               </div>
 
               <div className="lp-section-body">
-                {renderStructuredLessonProse(sectionBody)}
+                {renderStructuredLessonProse(sectionBody, {
+                  enabled: readingSpotlight,
+                  activeBlock:
+                    activeSpotlight?.sectionIdx === idx ? activeSpotlight.blockIdx : null,
+                  onSelectBlock: (blockIdx) =>
+                    setSpotlightTarget((prev) =>
+                      prev?.slug === (slug || '') &&
+                      prev?.sectionIdx === idx &&
+                      prev.blockIdx === blockIdx
+                        ? null
+                        : { slug: slug || '', sectionIdx: idx, blockIdx }
+                    ),
+                })}
               </div>
 
               {section.code && (
@@ -388,13 +573,45 @@ export const LessonPage: React.FC = () => {
                   </p>
                 </aside>
               )}
+
+              {focusStepMode && (
+                <div className="lp-step-nav">
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={currentStep === 0}
+                    onClick={() => {
+                      setCurrentStep((s) => Math.max(0, s - 1));
+                      setSpotlightTarget(null);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  >
+                    <ArrowLeft size={15} />
+                    <span>{isArabic ? 'الخطوة السابقة' : 'Previous Step'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                      setCurrentStep((s) => Math.min(lesson.sections.length, s + 1));
+                      setSpotlightTarget(null);
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                  >
+                    <span>
+                      {isArabic ? 'فهمت، الخطوة التالية' : 'I Got This, Next Step'}
+                    </span>
+                    <ArrowRight size={15} />
+                  </button>
+                </div>
+              )}
             </section>
           );
         })}
       </div>
 
       {/* 4. Actionable Summary: Mistakes to Avoid */}
-      {lesson.mistakes.length > 0 && (
+      {(!focusStepMode || currentStep === lesson.sections.length) && lesson.mistakes.length > 0 && (
         <section className="lp-summary-grid" aria-label="Lesson Summary">
           <div className="lp-summary-box">
             <h3 className="lp-summary-title is-negative">
@@ -404,7 +621,7 @@ export const LessonPage: React.FC = () => {
             <ul className="lp-summary-list">
               {(isArabic && arData?.mistakes
                 ? arData.mistakes
-                : lesson.mistakes
+                : lesson.mistakes.map((m) => simplifyEnglishText(m))
               ).map((mistake: string, mIdx: number) => (
                 <li key={mIdx}>
                   <span className="lp-summary-bullet">✕</span>
@@ -417,7 +634,7 @@ export const LessonPage: React.FC = () => {
       )}
 
       {/* 5. Self-Check Takeaways */}
-      {lesson.checklist.length > 0 && (
+      {(!focusStepMode || currentStep === lesson.sections.length) && lesson.checklist.length > 0 && (
         <section className="lp-checklist-card" aria-labelledby="lp-checklist-heading">
           <div className="lp-checklist-header">
             <h2 id="lp-checklist-heading" className="lp-checklist-title">
@@ -432,7 +649,7 @@ export const LessonPage: React.FC = () => {
               const checked = !!checklistState[idx];
               const displayItem = isArabic
                 ? arData?.checklist?.[idx] || translateTextContentToArabic(item)
-                : item;
+                : simplifyEnglishText(item);
               return (
                 <label
                   key={idx}
@@ -452,6 +669,22 @@ export const LessonPage: React.FC = () => {
               );
             })}
           </div>
+
+          {focusStepMode && (
+            <div className="lp-step-nav" style={{ marginTop: 16 }}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setCurrentStep(Math.max(0, lesson.sections.length - 1));
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                <ArrowLeft size={15} />
+                <span>{isArabic ? 'الرجوع للخطوة السابقة' : 'Back to Last Step'}</span>
+              </button>
+            </div>
+          )}
         </section>
       )}
 

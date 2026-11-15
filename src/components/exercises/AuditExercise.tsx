@@ -15,12 +15,20 @@ import {
   Lightbulb,
   Wrench,
   Loader2,
-  ChevronDown,
-  ChevronUp,
+  Columns2,
+  BookOpen,
+  Code2,
+  FileCode2,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Exercise } from '../../types/curriculum';
 import { MockApparelStore, APPAREL_SURFACES, MockSurfaceKey } from './MockApparelStore';
+import {
+  extractScopedStoreCss,
+  STARTER_TECH_TEMPLATES,
+  SURFACE_SELECTOR_HINTS,
+} from './techFixUtils';
+import { MarkdownCodePreview } from './MarkdownCodePreview';
 import {
   evaluateAuditExerciseWithAi,
   AuditAiEvaluation,
@@ -81,6 +89,9 @@ export const AuditExercise: React.FC<AuditExerciseProps> = ({
 
   const [activeSurfaceKey, setActiveSurfaceKey] = useState<MockSurfaceKey>('home');
   const [showHints, setShowHints] = useState(false);
+  const [splitView, setSplitView] = useState(false);
+  const [showAnswerKey, setShowAnswerKey] = useState(false);
+  const [techPreviewMode, setTechPreviewMode] = useState<'write' | 'preview'>('write');
 
   // AI Evaluation State
   const [isAiEvaluating, setIsAiEvaluating] = useState(false);
@@ -96,6 +107,11 @@ export const AuditExercise: React.FC<AuditExerciseProps> = ({
 
   const isValid = (f: SurfaceFinding) => f.issue.trim().length > 10 && f.fix.trim().length > 10;
   const validCount = findings.filter(isValid).length;
+
+  const { scopedCss, ruleCount } = useMemo(
+    () => extractScopedStoreCss(currentFinding.fix),
+    [currentFinding.fix],
+  );
 
   const doneKeys = useMemo(() => {
     const set = new Set<MockSurfaceKey>();
@@ -205,15 +221,27 @@ export const AuditExercise: React.FC<AuditExerciseProps> = ({
         </div>
 
         {storeMode === 'mock' && (
-          <button
-            type="button"
-            className={`btn btn-sm btn-secondary ${showHints ? 'is-active' : ''}`}
-            onClick={() => setShowHints((v) => !v)}
-            style={{ fontSize: 12 }}
-          >
-            {showHints ? <EyeOff size={14} /> : <Eye size={14} />}
-            {showHints ? 'Hide Hints' : 'Show Heuristic Hints'}
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              type="button"
+              className={`btn btn-sm btn-secondary ${splitView ? 'is-active' : ''}`}
+              onClick={() => setSplitView((v) => !v)}
+              style={{ fontSize: 12 }}
+              title="View store and audit form side-by-side"
+            >
+              <Columns2 size={14} />
+              {splitView ? 'Stacked View' : 'Split View'}
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm btn-secondary ${showHints ? 'is-active' : ''}`}
+              onClick={() => setShowHints((v) => !v)}
+              style={{ fontSize: 12 }}
+            >
+              {showHints ? <EyeOff size={14} /> : <Eye size={14} />}
+              {showHints ? 'Hide Hints' : 'Show Heuristic Hints'}
+            </button>
+          </div>
         )}
       </div>
 
@@ -306,61 +334,67 @@ export const AuditExercise: React.FC<AuditExerciseProps> = ({
         </div>
       )}
 
-      {/* Simulated Store Viewer (if mock store mode) */}
-      {storeMode === 'mock' && (
-        <MockApparelStore
-          active={activeSurfaceKey}
-          onSelect={setActiveSurfaceKey}
-          showHints={showHints}
-          doneKeys={doneKeys}
-        />
-      )}
+      {/* Main Audit Workspace (Split or Stacked in mock mode) */}
+      <div className={`au-workspace${storeMode === 'mock' && splitView ? ' is-split' : ''}`}>
+        {/* Simulated Store Viewer (if mock store mode) */}
+        {storeMode === 'mock' && (
+          <MockApparelStore
+            active={activeSurfaceKey}
+            onSelect={setActiveSurfaceKey}
+            showHints={showHints}
+            doneKeys={doneKeys}
+            liveCss={scopedCss}
+            liveCssRuleCount={ruleCount}
+          />
+        )}
 
-      {/* Surface Selector Pills (For easy jumping in both modes) */}
-      <div
-        style={{
-          display: 'flex',
-          gap: 8,
-          overflowX: 'auto',
-          paddingBottom: 4,
-          borderBottom: '1px solid var(--border-subtle)',
-        }}
-      >
-        {APPAREL_SURFACES.map((s, idx) => {
-          const isDone = doneKeys.has(s.key);
-          const isActive = s.key === activeSurfaceKey;
-          return (
-            <button
-              key={s.key}
-              type="button"
-              onClick={() => setActiveSurfaceKey(s.key)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '8px 14px',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid',
-                borderColor: isActive ? 'var(--accent-primary)' : 'var(--border-subtle)',
-                background: isActive ? 'var(--accent-muted)' : 'var(--bg-surface)',
-                color: isActive ? 'var(--accent-primary)' : 'var(--text-secondary)',
-                fontWeight: isActive ? 700 : 500,
-                fontSize: 12,
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <span>{s.emoji}</span>
-              <span>
-                Surface {idx + 1}: {s.tab}
-              </span>
-              {isDone && <span style={{ color: 'var(--success)', fontWeight: 700 }}>✓</span>}
-            </button>
-          );
-        })}
-      </div>
+        {/* Surface Selector Pills (only needed in real-store mode, since MockApparelStore has its own surface tabs) */}
+        {storeMode === 'real' && (
+          <div
+            style={{
+              display: 'flex',
+              gap: 8,
+              overflowX: 'auto',
+              paddingBottom: 4,
+              borderBottom: '1px solid var(--border-subtle)',
+            }}
+          >
+            {APPAREL_SURFACES.map((s, idx) => {
+              const isDone = doneKeys.has(s.key);
+              const isActive = s.key === activeSurfaceKey;
+              return (
+                <button
+                  key={s.key}
+                  type="button"
+                  onClick={() => setActiveSurfaceKey(s.key)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '8px 14px',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid',
+                    borderColor: isActive ? 'var(--accent-primary)' : 'var(--border-subtle)',
+                    background: isActive ? 'var(--accent-muted)' : 'var(--bg-surface)',
+                    color: isActive ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                    fontWeight: isActive ? 700 : 500,
+                    fontSize: 12,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <span>{s.emoji}</span>
+                  <span>
+                    Surface {idx + 1}: {s.tab}
+                  </span>
+                  {isDone && <span style={{ color: 'var(--success)', fontWeight: 700 }}>✓</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
-      {/* Active Surface Finding Logger */}
+        {/* Active Surface Finding Logger */}
       <div
         style={{
           padding: 20,
@@ -442,21 +476,81 @@ export const AuditExercise: React.FC<AuditExerciseProps> = ({
 
         {/* Input 2: Technical Fix */}
         <div className="input-group">
-          <label className="input-label" htmlFor={`audit-fix-${currentFinding.surface}`}>
-            🛠️ Production Technical Recommendation (Liquid / CSS / JS / Theme Blocks):
-          </label>
-          <textarea
-            id={`audit-fix-${currentFinding.surface}`}
-            className="input-textarea"
-            rows={3}
-            placeholder="e.g. Replace carousel with a static hero section block. Add fetchpriority='high' to the hero image_tag, and style the primary CTA with #000 background for 12:1 contrast ratio."
-            value={currentFinding.fix}
-            onChange={(e) => handleUpdate(currentFindingIndex, 'fix', e.target.value)}
-          />
+          <div className="tr-label-row">
+            <label className="input-label" htmlFor={`audit-fix-${currentFinding.surface}`}>
+              🛠️ Production Technical Recommendation (Liquid / CSS / JS / Theme Blocks):
+            </label>
+            <div className="tr-toolbar">
+              {storeMode === 'mock' && (
+                <button
+                  type="button"
+                  className="tr-tool-btn"
+                  onClick={() => {
+                    const tpl = STARTER_TECH_TEMPLATES[activeSurfaceKey];
+                    const next = currentFinding.fix.trim()
+                      ? `${currentFinding.fix.trim()}\n\n${tpl}`
+                      : tpl;
+                    handleUpdate(currentFindingIndex, 'fix', next);
+                  }}
+                  title="Insert a starter Liquid & CSS fix template you can preview live in the store"
+                >
+                  <FileCode2 size={12} /> Insert Starter Code
+                </button>
+              )}
+              <div className="tr-mode-tabs" role="tablist" aria-label="Recommendation view">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={techPreviewMode === 'write'}
+                  className={techPreviewMode === 'write' ? 'is-active' : ''}
+                  onClick={() => setTechPreviewMode('write')}
+                >
+                  <Code2 size={12} /> Write
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={techPreviewMode === 'preview'}
+                  className={techPreviewMode === 'preview' ? 'is-active' : ''}
+                  onClick={() => setTechPreviewMode('preview')}
+                >
+                  <Eye size={12} /> Preview
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {techPreviewMode === 'write' ? (
+            <textarea
+              id={`audit-fix-${currentFinding.surface}`}
+              className="input-textarea tr-code-textarea"
+              rows={6}
+              placeholder="Write your Liquid / CSS / JS fix. Tip: wrap CSS in ```css ... ``` to preview it live in the store's 'Your CSS' tab!"
+              value={currentFinding.fix}
+              onChange={(e) => handleUpdate(currentFindingIndex, 'fix', e.target.value)}
+            />
+          ) : (
+            <MarkdownCodePreview content={currentFinding.fix} />
+          )}
+
+          {storeMode === 'mock' && (
+            <div className="tr-meta-bar">
+              <span>
+                Store selectors: <code>{SURFACE_SELECTOR_HINTS[activeSurfaceKey]}</code>
+              </span>
+              {ruleCount > 0 ? (
+                <span className="tr-css-ready">
+                  ✓ {ruleCount} CSS rule{ruleCount > 1 ? 's' : ''} detected — click <strong>Your CSS ({ruleCount})</strong> in the store bar above to preview live
+                </span>
+              ) : (
+                <span>Add a <code>```css</code> block to preview changes live on Loom &amp; Lane</span>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Surface Navigation Arrows */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        {/* Surface Navigation Arrows + Answer Key Toggle */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -466,9 +560,22 @@ export const AuditExercise: React.FC<AuditExerciseProps> = ({
           >
             <ArrowLeft size={13} /> Previous Surface
           </button>
-          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-            Surface {activeSurfaceIndex + 1} of {APPAREL_SURFACES.length}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              Surface {activeSurfaceIndex + 1} of {APPAREL_SURFACES.length}
+            </span>
+            {storeMode === 'mock' && (
+              <button
+                type="button"
+                className={`btn btn-sm btn-ghost ${showAnswerKey ? 'is-active' : ''}`}
+                onClick={() => setShowAnswerKey((v) => !v)}
+                style={{ fontSize: 11.5, padding: '4px 10px' }}
+              >
+                <BookOpen size={13} />
+                {showAnswerKey ? 'Hide Answer Key' : 'Study Answer Key'}
+              </button>
+            )}
+          </div>
           {activeSurfaceIndex < APPAREL_SURFACES.length - 1 ? (
             <button
               type="button"
@@ -481,6 +588,31 @@ export const AuditExercise: React.FC<AuditExerciseProps> = ({
             <div />
           )}
         </div>
+
+        {/* Study / Compare Answer Key for current surface */}
+        {storeMode === 'mock' && showAnswerKey && (
+          <div className="au-key-panel">
+            <div className="au-key-panel-title">
+              <BookOpen size={14} color="var(--accent-primary)" />
+              Planted Flaws &amp; Production Fixes — {currentMeta.surface}
+            </div>
+            <div className="au-key-grid">
+              {currentMeta.answerKey.map((item, idx) => (
+                <div key={idx} className="au-key-row">
+                  <div className="au-key-cell is-flaw">
+                    <b>Flaw {idx + 1}</b>
+                    {item.flaw}
+                  </div>
+                  <div className="au-key-cell is-fix">
+                    <b>Shopify Technical Fix</b>
+                    {item.fix}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
       </div>
 
       {/* Rubric Points */}

@@ -724,3 +724,205 @@
     line-height: 1.75;
   }
 }
+
+/* ==========================================================================
+   EASY ENGLISH KEY TERMS & CONCENTRATION FOCUS TOOLS
+   ========================================================================== */
+
+.lp-terms-card {
+  background: var(--bg-app);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lp-terms-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lp-terms-title {
+  font-family: var(--lp-heading-font);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.lp-terms-toggle {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.lp-terms-toggle:hover {
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.lp-terms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.lp-term-pill {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lp-term-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-primary);
+}
+
+.lp-term-meaning {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.lp-term-example {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* ---- Step-by-Step Focus Bar ---- */
+.lp-step-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 12px 18px;
+}
+
+.lp-step-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lp-step-badge {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.12);
+  color: var(--accent-primary);
+}
+
+.lp-step-hint {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.lp-step-dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.lp-step-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-app);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+
+.lp-step-dot:hover {
+  border-color: var(--accent-primary);
+  color: var(--text-primary);
+}
+
+.lp-step-dot.is-current {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #fff;
+  transform: scale(1.08);
+}
+
+.lp-step-dot.is-done {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #10b981;
+}
+
+.lp-step-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* ---- Paragraph Spotlight Mode ---- */
+.lp-spotlight-selectable {
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin-left: -12px;
+  margin-right: -12px;
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.lp-spotlight-selectable:hover {
+  background: rgba(99, 102, 241, 0.04);
+}
+
+.lp-spotlight-selectable.is-spotlight-active {
+  background: rgba(99, 102, 241, 0.08);
+  opacity: 1;
+}
+
+.lp-spotlight-selectable.is-spotlight-dimmed {
+  opacity: 0.32;
+}
+
+/* ---- Zen Screen Mode (hides sidebar & topbar while studying) ---- */
+body.lp-zen-mode .sidebar,
+body.lp-zen-mode .topbar {
+  display: none !important;
+}
+
+body.lp-zen-mode .main-content-wrapper {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  width: 100% !important;
+}
+
+body.lp-zen-mode .lp-reading-progress-track {
+  top: 0;
+}
