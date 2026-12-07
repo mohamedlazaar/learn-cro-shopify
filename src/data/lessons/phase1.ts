@@ -125,7 +125,7 @@ const rps = grossRevenue / sessions;        // $1.89 per visitor`,
 4. Trust & reassurance: Embedding trust badges, dynamic real-time shipping estimators, and clear return policies directly at the moment of hesitation.`,
         callout: {
           type: 'shopify',
-          text: 'Shopify Plus developers wield the Section Rendering API and Shopify Functions (Wasm) to build instant, server-calculated checkout experiences that convert up to 36% higher than standard theme reloads.',
+          text: 'Shopify developers use the Section Rendering API for instant, zero-reload cart and PDP updates on any plan, while Shopify Functions (Wasm) and Checkout UI Extensions (Plus) deliver server-calculated discounts and streamlined checkout flows.',
         },
       },
     ],
@@ -412,7 +412,9 @@ Always evaluate test results through Net Revenue Elasticity rather than celebrat
 • Luxury & High-Ticket Goods:
   - Typical CVR: 0.5% – 1.2%
   - Average AOV: $600 – $2,500+
-  - Focus shifts toward concierge chat, white-glove authenticity proof, and high-touch customer support.`,
+  - Focus shifts toward concierge chat, white-glove authenticity proof, and high-touch customer support.
+
+Across all Shopify stores globally, median CVR sits around 1.3%–1.4%, while the top 20% of stores exceed 2.8%–3.2% (depending heavily on vertical and price point).`,
         callout: {
           type: 'tip',
           text: 'A 1.4% CVR on a $400 average order store generates an RPS of $5.60, outperforming a 3.5% CVR fast-fashion store with a $40 AOV (RPS = $1.40).',
@@ -502,7 +504,7 @@ console.log(projectCompoundedGains(3000000, 3, 7.0));
    Full developer control. You can modify HTML structure, write custom Liquid tags, inject modular App Blocks, build zero-flicker CSS, and execute client-side JavaScript.
 
 2. The Checkout & Post-Purchase Layer:
-   Heavily sandboxed for PCI-DSS Level 1 compliance. Developers customize checkout exclusively via Checkout UI Extensions, WebAssembly Shopify Functions, and Checkout Branding APIs.
+   Heavily sandboxed for PCI-DSS Level 1 compliance. On Shopify Plus, developers customize in-checkout surfaces via Checkout UI Extensions, WebAssembly Shopify Functions, and Checkout Branding APIs. On all plans, Thank You and Order Status pages support UI Extensions and Web Pixels.
 
 3. The Platform Core & Admin API Layer:
    Fully managed cloud infrastructure. Developers interact via GraphQL Admin API, Storefront API, and Webhooks. Database schemas cannot be altered directly, but can be augmented using Metafields and Metaobjects.`,
@@ -587,7 +589,7 @@ async function refreshCartDrawer() {
 4. cart.json (Cart Surface): Order review, gift wrapping, free shipping progress, and checkout initiation.
 5. search.json (Search Results): Query recovery, spell-checking, and zero-results redirection.
 
-Because templates are JSON files defining section hierarchies and block settings, merchants can reorder sections dynamically in the Shopify Theme Editor without developer intervention.`,
+Because templates are JSON files defining section hierarchies and block settings, merchants can reorder sections dynamically in the Shopify Theme Editor without developer intervention. Modern themes (such as Shopify's reference theme Horizon) also support modular theme blocks (/blocks, nested blocks, and {% content_for 'blocks' %}), letting CRO engineers build reusable trust badges, size guides, and variant pickers once and drop them into any section.`,
         code: `{
   "sections": {
     "main": {
@@ -668,8 +670,8 @@ Prioritize engineering tickets where traffic volume and buyer intent intersect a
         heading: 'Shopify Checkout Extensibility Architecture',
         body: `Checkout Extensibility is Shopify's secure, modern framework for checkout customization:
 • Isolated Sandboxed Execution: Extensions execute in isolated Web Worker threads, delivering bulletproof PCI-DSS Level 1 security for customer payment flows.
-• Modern Extension Components: Built with Preact-like primitives (@shopify/ui-extensions-react/checkout) that render natively across desktop, mobile, Shop App, and point-of-sale.
-• Declarative Placement: Extensions anchor to pre-defined Extension Targets (e.g. purchase.checkout.block.render, purchase.checkout.shipping-option-list.render-after).
+• Modern Extension Components: Built with Preact and Polaris web components (@shopify/ui-extensions/preact, <s-banner>, <s-text>, <s-button>, <s-stack>) and the global \`shopify\` API, rendering natively across desktop, mobile, and Shop App (legacy @shopify/ui-extensions-react is deprecated for API ≤ 2025-07).
+• Declarative Placement: Extensions anchor to pre-defined Extension Targets (e.g. purchase.checkout.block.render, purchase.thank-you.block.render, purchase.checkout.shipping-option-list.render-after) configured in the unified Checkout and Accounts editor.
 • Automatic Upgrade Safety: Shopify manages the underlying checkout infrastructure, ensuring 99.99% uptime during Black Friday / Cyber Monday (BFCM) while custom extension components render seamlessly without breaking.`,
         callout: {
           type: 'shopify',
@@ -682,19 +684,26 @@ Prioritize engineering tickets where traffic volume and buyer intent intersect a
 • Zero Payment Friction: Because the customer has already authorized payment, post-purchase apps can execute a single-tap 1-Click Upsell using tokenized vaulting without re-entering credit card details.
 • Typical Take Rates: Post-purchase upsells average 12% to 22% conversion rates, adding pure high-margin profit to the order.
 • Trust Badges in Checkout: Using purchase.checkout.reductions.render-after to display SSL guarantees, money-back return windows, and real-time delivery guarantees reduces checkout drop-off by up to 3.8%.`,
-        code: `// Sample Checkout UI Extension Target in React
-import { extension, Banner, useSettings } from '@shopify/ui-extensions-react/checkout';
+        code: `// Sample Checkout UI Extension (API 2026-10, Preact + Polaris web components)
+import '@shopify/ui-extensions/preact';
+import { render } from 'preact';
 
-export default extension('purchase.checkout.block.render', (root, api) => {
-  const { bannerTitle, bannerDescription } = api.settings.current;
-  
-  root.appendChild(
-    root.createComponent(Banner, {
-      title: bannerTitle || 'Free 30-Day Money-Back Guarantee',
-      status: 'info'
-    }, bannerDescription || 'Hassle-free prepaid returns on all orders.')
+export default function extension() {
+  render(<Extension />, document.body);
+}
+
+function Extension() {
+  const { banner_title, banner_description } = shopify.settings.value;
+
+  return (
+    <s-banner
+      heading={banner_title || 'Free 30-Day Money-Back Guarantee'}
+      tone="info"
+    >
+      {banner_description || 'Hassle-free prepaid returns on all orders.'}
+    </s-banner>
   );
-});`,
+}`,
         language: 'javascript',
       },
       {
@@ -713,11 +722,11 @@ Data across millions of Shopify transactions demonstrates that 1-page checkout d
     ],
     mistakes: [
       'Promising clients arbitrary DOM hacking inside modern Shopify checkout.',
-      'Forgetting that Thank You page scripts must be migrated to Web Pixels.',
+      'Relying on legacy checkout.liquid or "Additional scripts" on Thank You / Order Status pages — Plus support ended in 2025 and non-Plus support ended August 26, 2026; use Web Pixels for tracking and UI extensions for Thank You page widgets.',
     ],
     checklist: [
       'I understand Checkout UI Extension points.',
-      'I know how to use the Branding API for non-Plus stores.',
+      'I know how to use Checkout UI Extensions (Plus) and Thank You / Order Status UI Extensions (all plans).',
     ],
     furtherReading: [
       { title: 'Shopify UI Extensions Documentation', url: 'https://shopify.dev/docs/api/checkout-ui-extensions' },
@@ -761,7 +770,7 @@ When to Build Custom Theme Features:
       },
       {
         heading: 'The Headless (Hydrogen/Oxygen) Trade-Off in CRO',
-        body: `Headless commerce decouples the frontend presentation layer from Shopify’s backend using frameworks like Shopify Hydrogen (Remix/React) hosted on Oxygen:
+        body: `Headless commerce decouples the frontend presentation layer from Shopify’s backend using Shopify Hydrogen (since 2026-10, a framework-agnostic toolkit with React Router and Next.js starters, hosted on Oxygen or your own edge runtime):
 
 The CRO Advantages of Headless:
 • Sub-second page-to-page transitions using client-side prefetching.
@@ -781,7 +790,7 @@ The Hidden CRO Risks of Headless:
         heading: 'The Real Performance Cost of Third-Party Apps',
         body: `The single largest factor degrading Core Web Vitals on Shopify is "App Bloat":
 • Cumulative Main-Thread Blocking: A store with 25 apps can easily execute 2.5MB of unoptimized JavaScript, causing 3,000ms+ of Total Blocking Time (TBT).
-• Ghost Code from Uninstalled Apps: Many legacy apps inject script tags into theme.liquid or leave residual snippets in /snippets that execute long after the app is uninstalled.
+• Ghost Code from Uninstalled Apps: Legacy apps using the deprecated ScriptTag API (which errored starting October 1, 2026, with storefront script tag injection ending March 1, 2027) or editing theme.liquid often left residual snippets behind. Modern apps use Theme App Extensions (app embed blocks / app blocks) and Web Pixels, which cleanly uninstall without leaving ghost code.
 • Cumulative Layout Shift (CLS): Apps injecting banner pop-ups, chat widgets, and review star ratings asynchronously after page load push page content down, frustrating users and triggering Google penalties.`,
         code: `// Auditing third-party script execution time in browser console
 performance.getEntriesByType('resource')
@@ -841,31 +850,31 @@ performance.getEntriesByType('resource')
       },
       {
         heading: 'Shopify Functions (Wasm): Custom Logic Without Checkout Code',
-        body: `Shopify Functions allow developers to inject custom business logic directly into Shopify’s core backend engine:
-• WebAssembly (Wasm) Execution: Functions are written in Rust or JavaScript and compiled to Wasm. They execute within Shopify’s infrastructure with strict 5ms execution limits.
+        body: `Shopify Functions allow developers to inject custom business logic directly into Shopify’s core backend engine, completely replacing legacy Shopify Scripts (which stopped executing on June 30, 2026):
+• WebAssembly (Wasm) Execution: Functions are written in Rust (recommended for complex logic to stay well within instruction limits) or JavaScript/TypeScript and compiled to Wasm. They execute within Shopify’s infrastructure with strict sub-5ms latency SLAs.
 • Core Functional Use Cases:
   - Custom Discount Rules: Volume tiered pricing, bundle discounting, and BOGO logic calculated server-side.
   - Payment Customizations: Hiding Cash on Delivery (COD) for high-fraud regions, or suppressing Klarna for gift card purchases.
   - Delivery Customizations: Dynamically renaming shipping options or suppressing express carriers based on cart weight.
 Functions execute server-side WebAssembly logic across all checkouts and Shop Pay without client-side latency.`,
-        code: `// Sample Shopify Function: Hide Cash on Delivery for Carts Under $50
-// run.js (compiled to Wasm)
-export function run(input) {
+        code: `// Sample Shopify Function (API 2026-10): Hide Cash on Delivery for Carts Under $50
+// Target: cart.payment-methods.transform.run
+export function cartPaymentMethodsTransformRun(input) {
   const cartTotal = parseFloat(input.cart.cost.totalAmount.amount);
-  
-  const hidePaymentMethods = input.paymentMethods
-    .filter(method => method.name.toLowerCase().includes('cash on delivery') && cartTotal < 50.0)
-    .map(method => ({
-      hide: { paymentMethodId: method.id }
+
+  const operations = input.paymentMethods
+    .filter((method) => method.name.toLowerCase().includes('cash on delivery') && cartTotal < 50.0)
+    .map((method) => ({
+      paymentMethodHide: { paymentMethodId: method.id }
     }));
 
-  return { operations: hidePaymentMethods };
+  return { operations };
 }`,
         language: 'javascript',
       },
       {
         heading: 'Edge Workers for Geolocation & Advanced Routing',
-        body: `When standard Liquid features cannot satisfy advanced CRO personalization requirements, developers deploy Edge Middleware (Cloudflare Workers, Fastly Compute, or Vercel Edge):
+        body: `For native Shopify themes and checkout, Shopify Rollouts now provides built-in, server-side A/B experiments without flicker. When headless storefronts or custom multi-origin routing require deeper control, developers deploy Edge Middleware (Cloudflare Workers, Fastly Compute, or Vercel Edge):
 • Instant Geolocation Routing: Inspecting incoming request headers (e.g. cf-ipcountry) at the CDN edge and routing UK visitors to /en-gb without waiting for client-side JavaScript redirect flashes.
 • Zero-Flicker A/B Test Variant Serving: Modifying incoming HTML streams at edge nodes using HTMLRewriter to swap section markup before the document ever reaches the visitor's browser.
 • Dynamic Cookie Injection: Storing experiment cohort IDs in secure HttpOnly cookies at the network edge to ensure test consistency across multiple customer sessions.`,
@@ -1071,7 +1080,7 @@ window.dataLayer.push({
     objectives: [
       'Understand Shopify Web Pixels API sandbox architecture.',
       'Subscribe to native events (product_viewed, checkout_completed).',
-      'Deploy a working Web Pixel that pushes clean events to window.dataLayer.',
+      'Deploy a working Web Pixel that subscribes to customer events and sends telemetry to an analytics endpoint or GTM server.',
     ],
     videoSource: {
       title: 'Shopify Tutorial - Web Pixels',
@@ -1084,7 +1093,7 @@ window.dataLayer.push({
     sections: [
       {
         heading: 'Why Shopify Introduced the Web Pixels API',
-        body: `Modern customer event tracking on Shopify relies strictly on the Web Pixels API. In legacy environments, tracking scripts were injected directly into global HTML layouts or order status fields, introducing severe security, privacy, and performance bottlenecks:
+        body: `Modern customer event tracking on Shopify relies strictly on the Web Pixels API (especially following the August 2026 sunset of Additional Scripts across all plans and the March 1, 2027 end of ScriptTag storefront injection). In legacy environments, tracking scripts were injected directly into global HTML layouts or order status fields, introducing severe security, privacy, and performance bottlenecks:
 • Performance Degradation: Synchronous third-party scripts blocked DOM parsing and destroyed mobile Core Web Vitals.
 • Security & Privacy Violations: Malicious scripts could read customer passwords, credit card numbers, and PII from form inputs.
 • Checkout Breaking Changes: Unvetted scripts crashed checkout during high-traffic flash sales.
@@ -1227,8 +1236,7 @@ export function trackSizeRecommendation(payload: SizeGuideEvent) {
 1. Event Bubbling & Multiple Event Listeners:
    Attaching event listeners inside reusable Liquid components that get re-rendered by the Section Rendering API without cleaning up previous listeners. Always use event delegation or remove existing listeners before re-binding.
 2. Thank-You Page Refreshes:
-   When a customer bookmarks or refreshes their order confirmation page, a naive tracking script will fire purchase a second time.
-   Solution: Store the completed order_id in localStorage or check whether order.customer_order_count indicates a first-time view.`,
+   When a customer bookmarks or refreshes their order confirmation page, legacy injected scripts would fire purchase a second time. Shopify's Web Pixels checkout_completed event natively fires only on initial checkout completion—and passing transaction_id (order.id) ensures GA4 and server-side endpoints deduplicate orders reliably.`,
         callout: {
           type: 'warning',
           text: 'Always guard purchase events by checking if (localStorage.getItem("tracked_" + orderId)) return; to prevent order duplication on receipt page reloads.',
@@ -1347,7 +1355,7 @@ export function canTrackAnalytics(): boolean {
         heading: 'Navigating Apple Safari ITP & Browser Ad-Blockers',
         body: `Over 70% of Shopify mobile traffic runs on iOS Safari, which enforces Apple’s Intelligent Tracking Prevention (ITP):
 • 7-Day / 24-Hour Cookie Caps: Client-side cookies set via document.cookie are capped to 7 days (or 24 hours if coming from link decorators like fbclid).
-• Cross-Site Tracking Blocked: Third-party cookies are completely blocked.
+• Cross-Site Tracking Blocked: While Google Chrome retained third-party cookies under a user-choice model (retiring most Privacy Sandbox APIs), Safari ITP and Firefox Enhanced Tracking Protection still block third-party tracking cookies by default.
 • Ad-Blocker Prevalence: 15% to 30% of desktop and Android shoppers run uBlock Origin, Brave, or AdGuard, which block standard Google and Meta collection URLs.
 • The Solution: First-party server-side tracking (Server-Side GTM / Meta Conversions API) where tracking beacons are sent from the store’s own primary domain (e.g. data.yourstore.com).`,
         callout: {
@@ -1501,11 +1509,11 @@ Addressing real customer objections directly in the PDP layout eliminates hesita
       },
       {
         heading: 'Designing High-Response Post-Purchase Micro-Surveys',
-        body: `Traditional email surveys suffer from dismal 2%–4% response rates. Modern CRO uses 1-question post-purchase micro-surveys embedded directly on the order confirmation page:
+        body: `Traditional email surveys suffer from dismal 2%–4% response rates. Modern CRO uses 1-question post-purchase micro-surveys rendered directly on the Thank You page via a Checkout/Thank You UI Extension (purchase.thank-you.block.render) rather than legacy Additional Scripts:
 • The Magic Question: "What was the one thing that almost stopped you from buying today?"
 • Why it converts at 30%+: The customer is already authenticated, in an endorphin-fueled buying state, and has nothing to lose.
 • Open-Text vs Multiple Choice: Start with open-text for the first 100 responses to uncover unknown objections, then convert the top answers into a multi-choice radio list for high-velocity tracking.`,
-        code: `// Post-Purchase Micro-Survey Data Submission
+        code: `// Post-Purchase Micro-Survey Data Submission (called from a Thank You UI Extension or App Proxy)
 async function submitPostPurchaseSurvey(orderId: string, objectionReason: string) {
   try {
     await fetch('/apps/cro-telemetry/survey', {

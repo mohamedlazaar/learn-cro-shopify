@@ -91,7 +91,7 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
     ],
     checklist: [
       'تثبيت أحدث إصدار من Node.js و Shopify CLI والتحقق منها عبر Terminal.',
-      'استنساخ ثيم Dawn المرجعي أو سحب ثيم المتجر التطويري.',
+      'استنساخ ثيم Horizon المرجعي الحديث (أو سحب ثيم المتجر التطويري).',
       'تشغيل خادم التطوير المحلي عبر shopify theme dev واختبار التحديث الفوري.',
       'ربط مستودع GitHub بالمتجر لتفعيل النشر التلقائي للثيمات.',
     ],
@@ -107,7 +107,7 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
 
 التثبيت العام:
 قم بتشغيل الأمر: npm install -g @shopify/cli@latest
-تحقق من اكتمال التثبيت عبر: shopify version وتأكد من أنك على الإصدار 3.50 فما فوق.`,
+تحقق من اكتمال التثبيت عبر: shopify version وتأكد من أنك على الإصدار 3.84.0 فما فوق (المطلوب للمتاجر المحمية بكلمة مرور منذ سبتمبر 2026).`,
         simpleExplanation: 'Shopify CLI هي الأداة التي تربط جهازك بالمتجر السحابي لتعديل الكود ورؤية النتائج فوراً.',
         calloutText: 'نصيحة تقنية: نفذ أمر shopify version دورياً؛ يتم تحديث الأداة باستمرار بمزايا تسريع التطوير وفحص الكود التلقائي.',
       },
@@ -202,14 +202,14 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
     subtitle: 'كيف تبني ثيماً قابلاً للتخصيص بالكامل من محرر القوالب دون لمس الكود كل مرة',
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
-      'فهم الفرق الجذري بين ثيمات شوبيفاي القديمة وقوالب JSON الحديثة.',
-      'إنشاء وتوزيع الأقسام (Sections) والكتل (Blocks) عبر أي صفحة في المتجر.',
-      'تصميم مخطط إعدادات الثيم (schema) لتمكين التاجر من تغيير النصوص والألوان بحرية.',
+      'فهم الفرق الجذري بين ثيمات شوبيفاي القديمة وقوالب JSON الحديثة ومجلد /blocks في ثيمات Horizon.',
+      'توزيع الأقسام (Sections) والكتل (Blocks) عبر أي صفحة في المتجر، والتعرف على معاينة Liquid July \'26 ({% block %} و {% partial %}).',
+      'تصميم مخطط إعدادات الثيم (schema) مع presets و {{ block.shopify_attributes }} لتمكين التاجر من التخصيص بحرية.',
     ],
-    keyTakeaway: 'الثيم الاحترافي هو الذي يمنح التاجر حرية التصميم مع الحفاظ على سرعة الكود وجمال التنسيق.',
+    keyTakeaway: 'الثيم الاحترافي يجمع بين قوالب JSON وكتل الثيم الحديثة (Theme Blocks) ليمنح التاجر حرية التصميم مع الحفاظ على سرعة الكود.',
     mistakes: [
-      'حفظ كود ليكويد داخل ملفات الـ JSON بدلاً من وضعه في مجلد sections.',
-      'تكرار معرّفات الـ schema أو كتابة أسماء إعدادات مبهمة للتاجر.',
+      'حفظ كود ليكويد داخل ملفات الـ JSON أو نسيان {{ block.shopify_attributes }} على حاويات الكتل.',
+      'تكرار معرّفات الـ schema أو نسيان مصفوفة presets مما يمنع ظهور القسم في محرر الثيم.',
     ],
     checklist: [
       'صفحات المتجر تستخدم امتداد .json.',
@@ -265,7 +265,7 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
       'كتابة مكونات ويب مثل سلة الشراء المنزلقة ومعرض الصور وزر الشراء الملتصق.',
       'الاستغناء عن مكتبات ثقيلة كـ jQuery أو Bootstrap لتحقيق نتائج تفوق 90 في Lighthouse.',
     ],
-    keyTakeaway: 'مكونات الويب القياسية هي المعيار الحديث لمطوري Dawn؛ أداء استثنائي وصفر اعتمادات خارجية.',
+    keyTakeaway: 'مكونات الويب القياسية (Web Components) هي المعيار الحديث لمطوري ثيمات شوبيفاي (Horizon)؛ أداء استثنائي وصفر اعتمادات خارجية.',
     mistakes: [
       'تضمين مكتبات ضخمة من أجل تفاعل بسيط يمكن تنفيذه بـ 15 سطر جافاسكريبت نقية.',
     ],
@@ -371,20 +371,20 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
   },
 
   'new-customer-accounts-vs-classic-accounts': {
-    title: 'حسابات العملاء الحديثة مقابل الحسابات التقليدية وسياسات الخصوصية',
-    subtitle: 'التحول إلى نظام المصادقة بدون كلمة مرور (Passwordless Auth) وإدارة جلسات المشترين بأمان',
+    title: 'حسابات العملاء الحديثة (Customer Accounts) مقابل الحسابات الكلاسيكية المتوقفة',
+    subtitle: 'التحول إلى نظام المصادقة بدون كلمة مرور (Passwordless Auth) ومكوّن shopify-account وإدارة جلسات المشترين بأمان',
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
-      'مقارنة الحسابات الكلاسيكية (Liquid-based) بالحسابات الحديثة (Extensible Customer Accounts).',
-      'فهم تدفق تسجيل الدخول برمز التحقق عبر البريد الإلكتروني دون الحاجة لكلمة مرور.',
+      'مقارنة الحسابات الكلاسيكية (Liquid-based — أُوقفت للمتاجر الجديدة في فبراير 2026) بحسابات العملاء الحديثة.',
+      'فهم تدفق تسجيل الدخول بدون كلمة مرور (Passwordless) واستخدام مكوّن <shopify-account> (متطلب متجر الثيمات منذ يوليو 2026).',
       'تطبيق واجهات Customer Account UI Extensions لتخصيص لوحة تحكم المشتري.',
     ],
-    keyTakeaway: 'حسابات العملاء الحديثة تلغي عائق نسيان كلمات المرور وترفع نسبة ولاء وتكرار الشراء بشكل ملموس.',
+    keyTakeaway: 'حسابات العملاء الحديثة تلغي عائق كلمات المرور وتوفر تجربة تسجيل دخول موحدة عبر Shop وتزيد ولاء العملاء.',
     mistakes: [
-      'الاعتماد على تعديل قوالب customers/*.liquid القديمة للمشاريع الجديدة بدلاً من البنية الحديثة.',
+      'الاعتماد على تعديل قوالب customers/*.liquid الكلاسيكية المهجورة بدلاً من حسابات العملاء الحديثة.',
     ],
     checklist: [
-      'تفعيل الحسابات الحديثة في إعدادات المتجر واختبار تسجيل الدخول برمز التحقق.',
+      'تفعيل حسابات العملاء الحديثة وإضافة مكوّن <shopify-account> في الهيدر واختبار تسجيل الدخول بدون كلمة مرور.',
     ],
   },
 
@@ -393,7 +393,7 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
     subtitle: 'بناء صفحات وبلوكات مخصصة داخل حساب العميل لعرض الاشتراكات ونقاط الولاء وسجل الشحنات',
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
-      'إنشاء امتداد واجهة حساب عميل باستخدام Shopify CLI ومكتبة React المخصصة.',
+      'إنشاء امتداد واجهة حساب عميل باستخدام Shopify CLI وإطار Preact مع مكونات Polaris الويب (<s-*>).',
       'استخدام نقاط الاستهداف (Extension Targets) مثل customer-account.order-status.block.render.',
       'التواصل مع الواجهات البرمجية لجلب بيانات برامج الولاء والطلبات المتكررة.',
     ],
@@ -425,41 +425,41 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
   },
 
   'checkout-extensibility-paradigm-checkout-liquid-deprecation': {
-    title: 'امتدادات صفحة الدفع (Checkout Extensibility): المعمارية الحديثة ونقاط الاستهداف',
-    subtitle: 'تطوير وتخصيص تجربة الدفع الأكثر أماناً وسرعة على شوبيفاي لمتاجر بلس والمتاجر المتقدمة',
+    title: 'معمارية امتدادات صفحة الدفع (Checkout Extensibility): البديل الحديث لـ checkout.liquid',
+    subtitle: 'تطوير وتخصيص تجربة الدفع الأكثر أماناً وسرعة عبر Web Workers المعزولة وواجهة Branding API',
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
-      'فهم معمارية Checkout Extensibility القائمة على تطبيقات React المنعزلة وWebAssembly.',
-      'التعرف على نقاط الاستهداف (Extension Targets) لإضافة عروض إضافية وتخصيصات الدفع.',
-      'ضمان سرعة صفحة الدفع وتحقيق أعلى درجات الأمان وحماية بيانات البطاقات الائتمانية.',
+      'فهم معمارية Checkout Extensibility المعزولة (Sandboxed Web Workers) التي استبدلت checkout.liquid و Additional Scripts بالكامل (انتهت في أغسطس 2024/2025/2026).',
+      'إتقان الركائز الأربع: UI Extensions (بـ Preact ومكونات Polaris الويب)، و Shopify Functions (Wasm)، و Web Pixels، و Checkout Branding API.',
+      'تهيئة Checkout Branding API عبر GraphQL (إصدار 2026-10) لتخصيص الخطوط والألوان واستدارة الحواف.',
     ],
-    keyTakeaway: 'صفحة الدفع هي أهم شاشة في المتجر؛ اجعلها سريعة، واضحة، وخالية من أي تردد أو تشتيت.',
+    keyTakeaway: 'صفحة الدفع هي أهم شاشة في المتجر؛ معمارية Checkout Extensibility تضمن الأمان والترقية التلقائية والأداء السريع في مواسم الذروة.',
     mistakes: [
-      'محاولة استخدام عناصر HTML خام (مثل div أو input عادي) بدلاً من مكتبة مكونات شوبيفاي المعتمدة.',
-      'إضافة نصوص طويلة أو طلبات معقدة تبطئ تفكير المشتري قبل الدفع.',
+      'محاولة حقن عناصر DOM خام أو سكريبتات خارجية في صفحة الدفع بدلاً من استخدام مكونات Polaris الويب (<s-*>) المعتمدة.',
+      'إضافة نصوص طويلة أو تخصيصات CSS مباشرة بدلاً من استخدام Branding API.',
     ],
     checklist: [
-      'التخصيصات مبنية باستخدام Shopify UI Extensions SDK.',
-      'عروض رفع قيمة الطلب تظهر دون مقاطعة ملء العناوين.',
+      'التخصيصات مبنية باستخدام Preact + Polaris Web Components في بيئة Checkout Extensibility.',
+      'اختبار المظهر والأداء في محرر الدفع والحسابات الموحد (Checkout and Accounts Editor).',
     ],
   },
 
   'building-checkout-ui-extensions-targets-components': {
-    title: 'بناء امتدادات صفحة الدفع عملياً: نقاط الاستهداف والمكونات الرسمية',
-    subtitle: 'تطبيق عملي خطوة بخطوة لبناء بلوك عروض رفع قيمة السلة (Upsell) داخل صفحة الدفع',
+    title: 'بناء امتدادات صفحة الدفع عملياً: نقاط الاستهداف، مكونات Polaris الويب والتحقق الفوري',
+    subtitle: 'تطبيق عملي لبناء امتدادات الدفع باستخدام Preact وكائن shopify العام واعتراض مسار المشتري',
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
-      'استخدام مكونات شوبيفاي الرسمية (Banner, BlockStack, Button, Checkbox, Image).',
-      'قراءة بيانات السلة الحالية واختيار منتج مكمل مناسب لعرضه كـ Upsell.',
-      'استخدام خطاف useApplyCartLinesChange لإضافة المنتج للسلة بضغطة زر واحدة.',
+      'إنشاء امتداد دفع عبر shopify app generate extension --template checkout_ui بإصدار API 2026-10.',
+      'استخدام Preact ومكونات Polaris الويب (<s-banner>, <s-stack>, <s-choice-list>, <s-checkbox>, <s-text-field>).',
+      'استخدام كائن shopify العام (shopify.applyAttributeChange) وخطاف useBuyerJourneyIntercept للتحقق ومنع التقدم عند الحاجة.',
     ],
-    keyTakeaway: 'امتدادات صفحة الدفع الرسمية تسمح لك بزيادة قيمة الطلب (AOV) بنسبة 10-15% بأمان مطلق.',
+    keyTakeaway: 'امتدادات صفحة الدفع المبنية بـ Preact ومكونات Polaris الويب تمنحك تخصيصاً آمناً وسريعاً يرفع متوسط قيمة الطلب ويمنع أخطاء الشحن.',
     mistakes: [
-      'عرض منتجات باهظة الثمن أو غير مرتبطة بمحتويات سلة المشتري الحالية.',
+      'محاولة قراءة بيانات بطاقات الدفع النصية داخل الامتدادات أو استخدام مكتبة React القديمة (@shopify/ui-extensions-react) للمشاريع الجديدة.',
     ],
     checklist: [
-      'الامتداد يظهر في المكان المخصص دون حجب خيارات الدفع والشحن.',
-      'زر الإضافة يعمل بسلاسة ويحدث إجمالي السلة فوراً.',
+      'الامتداد يظهر في نقطة الاستهداف المناسبة دون حجب خيارات الدفع والشحن.',
+      'تم التحقق من عمل shopify.applyAttributeChange واختبار الامتداد في Checkout and Accounts Editor.',
     ],
   },
 
@@ -482,21 +482,21 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
   },
 
   'shopify-functions-architecture-wasm-replacing-ruby-scripts': {
-    title: 'معمارية دوال شوبيفاي (Shopify Functions): كود WebAssembly فائق السرعة',
-    subtitle: 'بناء منطق تسعير وشحن وتوصيل مخصص فائق السرعة يعمل في أقل من 5 ميلي ثانية',
+    title: 'معمارية دوال شوبيفاي (Shopify Functions): كود WebAssembly فائق السرعة (<5ms)',
+    subtitle: 'بديل Shopify Scripts المتوقفة (يونيو 2026) لبناء منطق الخصومات والشحن والدفع في أقل من 5 ميلي ثانية',
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
-      'فهم معمارية Shopify Functions المعتمدة على WebAssembly بسرعة معالجة أقل من 5 ميلي ثانية.',
-      'كتابة دوال شوبيفاي باستخدام لغة Rust أو JavaScript المترجمة لـ WASM.',
-      'تطبيق قواعد تسعير وخصومات حصرية لمشتركي VIP أو طلبات الجملة B2B.',
+      'فهم معمارية Shopify Functions المعتمدة على WebAssembly كبديل كامل لـ Shopify Scripts، ودعم واجهة الخصومات الموحدة (Unified Discount Function API).',
+      'إتقان دورة تنفيذ الدالة: استعلام الإدخال GraphQL Input Query ثم التنفيذ عبر Wasm ثم إرجاع النتيجة المهيكلة.',
+      'إعداد بيئة التطوير بلغة Rust (الموصى بها للأداء) أو TypeScript/JavaScript عبر مترجم Javy.',
     ],
-    keyTakeaway: 'دوال شوبيفاي Functions توفر سرعة قياسية وتعمل مباشرة على البنية التحتية العالمية لشوبيفاي لتتحمل أعتى مواسم التخفيضات.',
+    keyTakeaway: 'دوال شوبيفاي Functions توفر سرعة قياسية (أقل من 5ms) وتعمل على البنية التحتية العالمية لشوبيفاي لتتحمل أعتى مواسم التخفيضات.',
     mistakes: [
-      'كتابة منطق معقد يستغرق أكثر من الحد الأقصى المسموح به (5ms) في معالجة الدالة.',
+      'محاولة استخدام مكتبات Node.js (مثل fs أو axios) داخل دالة Wasm معزولة، أو نسيان إعادة البناء عبر shopify app function build.',
     ],
     checklist: [
       'بناء وتجميع الدالة عبر أمر shopify app function build.',
-      'نشر وتفعيل الدالة وربطها بإعدادات الخصم في لوحة التحكم.',
+      'اختبار الدالة محلياً عبر shopify app function run وتفعيلها في لوحة التحكم.',
     ],
   },
 
@@ -543,9 +543,9 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
     subtitle: 'كيف تُبنى تطبيقات شوبيفاي العصرية وتعمل بسلاسة داخل لوحة تحكم التاجر مع أعلى معايير الأمان',
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
-      'فهم تدفق المصادقة الرسمي عبر OAuth 2.0 والتحقق من التوقيع الرقمي (HMAC).',
+      'فهم التثبيت المدار من شوبيفاي (Shopify-managed installation) وتبادل الرموز (Token Exchange) والتحقق من توقيع HMAC.',
       'التمييز بين التطبيقات المدمجة باستخدام App Bridge والتطبيقات الخارجية المستقلة (Standalone).',
-      'إدارة الجلسات وحفظ الرموز المميزة للوصول (Access Tokens) في قواعد بيانات آمنة.',
+      'إدارة الجلسات واستخدام رموز الوصول غير المتصلة منتهية الصلاحية (Expiring Offline Access Tokens) المطلوبة للتطبيقات العامة بحلول يناير 2027.',
     ],
     keyTakeaway: 'التطبيقات المدمجة Embedded Apps هي الخيار الاحترافي الأول للتجار؛ تمنحهم تجربة استخدام موحدة تشبه جزءاً أصيلاً من شوبيفاي.',
     mistakes: [
@@ -558,15 +558,15 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
   },
 
   'shopify-app-template-remix-node-and-prisma': {
-    title: 'قالب تطبيقات شوبيفاي الرسمي: إطار Remix، Node.js ومكتبة Prisma',
-    subtitle: 'بدء وتطوير تطبيقات إنتاجية متكاملة باستخدام الهيكل الرسمي الموصى به من فريق شوبيفاي الهندسي',
+    title: 'قالب تطبيقات شوبيفاي الرسمي: إطار React Router و Node.js ومكتبة Prisma',
+    subtitle: 'بدء وتطوير تطبيقات إنتاجية متكاملة باستخدام قالب @shopify/shopify-app-react-router الرسمي',
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
-      'إنشاء تطبيق جديد بأمر shopify app init واختيار قالب Remix الرسمي.',
-      'فهم آلية عمل مسارات Remix ومحملات البيانات (Loaders) وإجراءات الحفظ (Actions).',
-      'ربط قاعدة البيانات عبر Prisma ORM لإدارة جداول إعدادات وسجلات التطبيق.',
+      'إنشاء تطبيق جديد بأمر shopify app init باستخدام قالب React Router الرسمي (البديل الحديث لقالب Remix السابق).',
+      'فهم آلية عمل مسارات React Router ومحملات البيانات (Loaders) وإجراءات الحفظ (Actions).',
+      'ربط قاعدة البيانات عبر Prisma ORM لإدارة جلسات التطبيق وإعدادات التجار.',
     ],
-    keyTakeaway: 'قالب Remix يوفر أفضل دمج رسمي مع شوبيفاي؛ سرعة فائقة في الرندر ومكتبة أدوات موحدة لإدارة جلسات التجار.',
+    keyTakeaway: 'قالب React Router يوفر الدمج الرسمي الأحدث مع شوبيفاي؛ سرعة فائقة في الرندر وأدوات موحدة لإدارة جلسات التجار والرموز منتهية الصلاحية.',
     mistakes: [
       'إجراء استدعاءات API متكررة دون تخزين مؤقت للبيانات المتكررة.',
     ],
@@ -723,20 +723,20 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
   },
 
   'polaris-design-system-accessible-admin-ux': {
-    title: 'نظام تصميم بولاريس (Polaris Design System): واجهات إدارة احترافية وسهلة الوصول',
-    subtitle: 'بناء واجهات تطبيقات شوبيفاي تحترم معايير إمكانية الوصول (a11y) وتمنح التاجر شعوراً بالألفة والثقة',
+    title: 'نظام تصميم بولاريس (Polaris Web Components): واجهات إدارة احترافية وسهلة الوصول',
+    subtitle: 'بناء واجهات تطبيقات شوبيفاي باستخدام مكونات Polaris الويب (<s-*>) وإضافات App Home UI Extensions',
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
-      'استخدام مكتبة مكونات React الرسمية لـ Polaris (Card, Page, Layout, DataTable, Banner).',
+      'استخدام مكونات Polaris الويب الحديثة (<s-page>, <s-section>, <s-button>, <s-banner>) المحمّلة عبر CDN بدلاً من مكتبة @shopify/polaris React المؤرشفة.',
+      'التعرف على امتدادات App Home UI Extensions (admin.app.home.render) للتطبيقات المخصصة بدون خادم خلفي.',
       'تطبيق معايير إمكانية الوصول WCAG 2.1 والتباين اللوني والتنقل عبر لوحة المفاتيح.',
-      'كتابة نصوص وأزرار واضحة تتبع إرشادات شوبيفاي للمصطلحات والنبرة التحريرية.',
     ],
-    keyTakeaway: 'التطبيقات المبنية بنظام Polaris تحظى بثقة التجار ومعدل تقييمات أعلى لأنها متطابقة مع تصميم شوبيفاي المألوف لديهم.',
+    keyTakeaway: 'التطبيقات المبنية بمكونات Polaris الويب القياسية تحظى بثقة التجار وتندمج بصرياً وأدائياً مع لوحة تحكم شوبيفاي.',
     mistakes: [
-      'استخدام مكونات وتصميمات عشوائية غريبة لا تشبه لوحة تحكم شوبيفاي، مما يربك التاجر ويثير قلقه.',
+      'استخدام مكتبة React القديمة لـ Polaris أو مكونات عشوائية لا تتطابق مع لغة تصميم شوبيفاي الحديثة.',
     ],
     checklist: [
-      'استخدام Polaris Page Actions وأزرار الحفظ الموحدة.',
+      'استخدام مكونات <s-page> وأزرار الحفظ الموحدة المتوافقة مع App Bridge.',
     ],
   },
 
@@ -745,9 +745,9 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
     subtitle: 'تجاوز اختبارات الأمان والسرعة لفريق شوبيفاي بنجاح ونشر تطبيقك لخدمة ملايين المتاجر حول العالم',
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
-      'استيفاء قائمة التحقق التقنية لمراجعة التطبيقات (App Store Listing & Requirements).',
-      'فحص التطبيق بأداة Shopify CLI Automated Checks للتأكد من خلوه من الثغرات الأمنية.',
-      'نشر التطبيق على خوادم سحابية إنتاجية (AWS, Vercel, Railway, Fly.io) مع ضبط شهادات SSL والنسخ الاحتياطي.',
+      'استيفاء قائمة التحقق التقنية لمراجعة التطبيقات، بما في ذلك الرموز منتهية الصلاحية (Expiring Offline Tokens) وقوائم IP المسموح بها.',
+      'التصريح عن الوصول للشبكة (Network Access Declarations) في ملف shopify.app.toml عند العمل على المتجر الإلكتروني.',
+      'فحص التطبيق بأداة Shopify CLI Automated Checks ونشره على خوادم إنتاجية بـ SSL ونسخ احتياطي.',
     ],
     keyTakeaway: 'نشر تطبيق عام في متجر شوبيفاي يفتح لك سوقاً عالمياً هائلاً من المشتركين وإيرادات دورية متنامية مدى الحياة.',
     mistakes: [
@@ -760,56 +760,57 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
   },
 
   'headless-commerce-overview-and-storefront-api-graphql': {
-    title: 'التجارة المنفصلة (Headless Commerce) وواجهة Storefront API',
-    subtitle: 'فصل الواجهة الأمامية عن إدارة شوبيفاي الخلفية لبناء تجارب تسوق فائقة السرعة على Next.js أو Hydrogen',
+    title: 'التجارة المنفصلة (Headless Commerce) وواجهة Storefront API والتجارة الوكيلة (Agentic)',
+    subtitle: 'فصل الواجهة الأمامية باستخدام Hydrogen 2026-10 SDK أو Next.js وفهم Shopify Catalog و Shop MCP و UCP',
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
-      'فهم متى يكون خيار Headless مناسباً ومتى يكون معقداً وغير مجدٍ للمتجر.',
-      'جلب المنتجات وإنشاء جلسات الدفع عبر واجهة Storefront API GraphQL.',
-      'إدارة سلة التسوق للمشتري عبر cartCreate و cartLinesAdd دون الحاجة لخادم خلفي خاص.',
+      'الموازنة بين ثيمات Liquid الحديثة (Horizon) وبنية Headless (Hydrogen 2026-10 SDK / React Router / Next.js).',
+      'جلب المنتجات وإنشاء جلسات السلة والدفع عبر واجهة Storefront API GraphQL.',
+      'فهم جاهزية وكلاء الذكاء الاصطناعي (Agentic Commerce) عبر Shopify Catalog و Shop MCP وبروتوكول UCP.',
     ],
-    keyTakeaway: 'بنية Headless تمنحك حرية تصميم مطلقة وسرعات تحميل قياسية، لكنها تتطلب خبرة هندسية متقدمة لإدارة البنية والتحليلات.',
+    keyTakeaway: 'بنية Headless تمنحك حرية تصميم مطلقة وسرعات تحميل قياسية، بينما تضمن جودة بيانات Storefront API جاهزية المتجر لوكلاء التسوق بالذكاء الاصطناعي.',
     mistakes: [
       'التوجه لـ Headless لمتاجر صغيرة بسيطة لا تحتاج لتكاليف الصيانة وفرق التطوير المخصصة.',
     ],
     checklist: [
       'إنشاء مفتاح وصول عام Storefront Access Token بصلاحيات الواجهة فقط.',
+      'التحقق من جودة الميتافيلدز وتصنيفات المنتجات لدعم التجارة الوكيلة (Agentic).',
     ],
   },
 
   'shopify-hydrogen-framework-remix-react-server-components': {
-    title: 'إطار شوبيفاي هايدروجين (Hydrogen): ريمكس ومكونات خادم رياكت',
-    subtitle: 'بناء واجهات متاجر سريعة بالكامل باستخدام حزمة شوبيفاي الرسمية المبنية على React Server Components',
+    title: 'حزمة شوبيفاي هايدروجين (Hydrogen 2026-10): SDK مستقل عن الإطار والبث المباشر (Streaming SSR)',
+    subtitle: 'دمج Hydrogen 2026-10 مع React Router أو Next.js لإدارة السلة والعرض المتدفق',
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
-      'بدء مشروع هايدروجين عبر npm create @shopify/hydrogen@latest.',
-      'استخدام مكونات هايدروجين المحسنة (Image, Money, CartProvider, Analytics).',
-      'الاستفادة من الرندر على الخادم (SSR) والتخزين المؤقت اللحظي للصفحات لتحقيق سرعة تفوق الخيال.',
+      'إضافة حزمة Hydrogen 2026-10 إلى أي مشروع SSR عبر أمر npx @shopify/hydrogen@latest setup.',
+      'استخدام أدوات Hydrogen 2026-10: createStorefrontClient و formatMoney و createProductComponents و createCartComponents.',
+      'تطبيق البث المتدفق (Streaming SSR) مع Suspense و Await وإدارة السلة عبر handleShopifyRoutes.',
     ],
-    keyTakeaway: 'هايدروجين هو مستقبل التجارة المنفصلة لشوبيفاي؛ يدمج بين قوة React وسهولة الاتصال ببيانات المتجر دون إعدادات معقدة.',
+    keyTakeaway: 'تطورت Hydrogen في إصدار 2026-10 إلى حزمة أدوات مستقلة عن الإطار (Framework-Agnostic SDK) تعمل بسلاسة مع React Router و Next.js وغيرها.',
     mistakes: [
-      'جلب كل البيانات في كود العميل Client Side بدلاً من استخدام loaders الخادم السريعة.',
+      'خلط مكونات Hydrogen القديمة (2026-04 وما قبلها مثل <Image> و <Money>) في مشروع Hydrogen 2026-10، أو حجب تحميل الصفحة باستعلامات غير حرجة.',
     ],
     checklist: [
-      'التحقق من تحميل الصفحة الأولى كـ HTML كامل من السيرفر لأفضل أداء في محركات البحث SEO.',
+      'تثبيت Hydrogen 2026-10 عبر npx @shopify/hydrogen@latest setup والتحقق من Streaming SSR وإعادة التوجيه للدفع.',
     ],
   },
 
   'oxygen-hosting-deployment-and-subrequest-caching': {
     title: 'استضافة شوبيفاي أوكسجين (Oxygen): النشر السحابي والتخزين المؤقت على الحافة',
-    subtitle: 'نشر تطبيقات Hydrogen على شبكة شوبيفاي السحابية العالمية بنقرة زر وبأعلى درجات الاستقرار',
+    subtitle: 'نشر تطبيقات Hydrogen على شبكة شوبيفاي السحابية العالمية باستخدام استراتيجيات Cache.short و Cache.long',
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
-      'ربط مستودع GitHub بلوحة استضافة Oxygen للنشر التلقائي للثيمات المنفصلة.',
-      'تطبيق استراتيجيات التخزين المؤقت للطلبات الفرعية (Subrequest Caching: CacheShort, CacheLong).',
-      'مراقبة سجلات الأخطاء وسرعة الاستجابة اللحظية عبر لوحة تحكم Oxygen.',
+      'ربط مستودع GitHub بلوحة استضافة Oxygen للنشر التلقائي ومعاينات Pull Request.',
+      'تطبيق استراتيجيات التخزين المؤقت للطلبات الفرعية في Hydrogen 2026-10: Cache.short() و Cache.long() و Cache.none() و staleWhileRevalidate.',
+      'مراقبة سجلات الأخطاء ومؤشرات الويب الحيوية عبر لوحة تحكم شوبيفاي.',
     ],
-    keyTakeaway: 'استضافة Oxygen مضمنة مجاناً لمشتركي شوبيفاي بلس؛ توفر أداء سحابياً عالمياً دون تكاليف خوادم إضافية.',
+    keyTakeaway: 'استضافة Oxygen مضمنة مجاناً لمشتركي شوبيفاي بلس؛ توفر أداء سحابياً عالمياً قريباً من خوادم Storefront API دون تكاليف بنية تحتية إضافية.',
     mistakes: [
-      'تعطيل التخزين المؤقت للطلبات الثابتة مما يرفع وقت الاستجابة ويجهد خوادم المعالجة.',
+      'تعطيل التخزين المؤقت للطلبات الثابتة أو تسريب مفاتيح Private Storefront Tokens في المستودع.',
     ],
     checklist: [
-      'التحقق من نجاح عملية البناء CI/CD على بيئة Oxygen وتفعيل شهادة الحماية.',
+      'التحقق من نجاح عملية البناء CI/CD على بيئة Oxygen وتهيئة Cache.short() / Cache.long().',
     ],
   },
 
@@ -909,8 +910,8 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
       'فهم قواعد توجيه المخزون (Order Routing Rules) لتقليل مسافات وتكاليف الشحن وسرعة التوصيل.',
-      'التعامل مع واجهات InventoryItem و InventoryLevel لتحديث الكميات لحظياً عبر واجهات API.',
-      'بناء مسارات مزامنة مع أنظمة تخطيط الموارد ERP (SAP, NetSuite, Microsoft Dynamics).',
+      'التعامل مع واجهات المخزون في Admin API 2026-10 (inventoryAdjustQuantities و inventorySetQuantities مع @idempotent) و fulfillmentCreate.',
+      'بناء مسارات مزامنة مع أنظمة تخطيط الموارد ERP (SAP, NetSuite, Microsoft Dynamics) وتجنب حالات السباق (Race Conditions).',
     ],
     keyTakeaway: 'توجيه المخزون الذكي يوفر آلاف الدولارات في تكاليف الشحن ويصل بالبضاعة للعميل في زمن قياسي.',
     mistakes: [
@@ -962,9 +963,9 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
     subtitle: 'خطة الطوارئ، اختبار الأحمال الضخمة، مراجعة بوابات الدفع وتسليم المتجر للمؤسسات',
     objectivesHead: 'أهداف ومخرجات التعلم:',
     objectives: [
-      'تنفيذ تدقيق شامل للأداء والسرعة وتجميد الأكواد (Code Freeze) قبل المواسم الكبرى.',
-      'التحقق من جاهزية بوابات الدفع ووضعيات الخطأ والنسخ الاحتياطي لكل إعدادات الثيم.',
-      'إعداد خطة استجابة سريعة للطوارئ وفرق الدعم الفني أثناء ذروة حركة الزوار.',
+      'تنفيذ قائمة التحقق من الإطلاق المؤسسي (50 نقطة) ومراجعة مؤشرات الأداء (LCP ≤ 2.5s، INP ≤ 200ms، CLS ≤ 0.05) على شبكة 4G.',
+      'تنظيف السكريبتات القديمة (ScriptTag API و Additional Scripts) والاعتماد على Web Pixels وامتدادات الدفع، واستخدام Shopify Rollouts للإطلاق الآمن.',
+      'بناء المشروع الختامي المتكامل (Horizon Theme Blocks + Preact Checkout Extension + Functions Wasm + React Router App).',
     ],
     keyTakeaway: 'النجاح في مواسم التسوق الكبرى لا يعتمد على الحظ؛ بل على الهندسة الاستباقية، والتخطيط الصارم لكل سيناريو محتمل.',
     mistakes: [
@@ -1024,9 +1025,9 @@ export const LESSON_ARABIC_REGISTRY: Record<string, ArabicLessonDetails> = {
     subtitle: 'كيف تكتشف بدقة أين يهرب زوارك ولماذا يتركون السلة',
     objectivesHead: 'ما ستتقنه في هذا الدرس:',
     objectives: [
-      'فهم المراحل الأربع لمسار الشراء: الصفحة الرئيسية > صفحة المنتج > سلة الشراء > الدفع.',
-      'حساب نسبة التسرب (Drop-off Rate) بين كل خطوة وأخرى لاكتشاف العطل بدقة.',
-      'حل مشكلة التخلي عن السلة بواسطة سلة سريعة وشفافة تبني الثقة.',
+      'رسم خريطة المراحل السبع لمسار الشراء في شوبيفاي من الاستحواذ وحتى ما بعد الشراء.',
+      'حساب نسبة التسرب (Drop-off Rate) بين كل خطوة وتحديد الفارق بين احتكاك الجوال وسطح المكتب.',
+      'فهم أن أكثر من 65% من الزيارات المدفوعة تصل مباشرة لصفحة المنتج (PDP) وكيفية تحسينها.',
     ],
     keyTakeaway: 'إصلاح تسرب واحد في منتصف المسار (مثل السلة) قد يضاعف أرباح المتجر دون إنفاق قرش واحد إضافي على الإعلانات.',
     mistakes: [

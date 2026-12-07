@@ -38,7 +38,7 @@ The Balanced Portfolio Strategy (70 / 20 / 10 Rule):
         heading: 'Sprint Allocation: Discovery, Design, Dev, Execution, and Post-Mortem',
         body: `High-velocity CRO teams run in 2-week bi-weekly sprint rhythms with clear phase handoffs:
 • Week 1 (Discovery & Design): Data analysts review GA4 drop-offs and session recordings. UX designers produce mobile-first Figma prototypes for prioritized backlog items.
-• Week 2 (Engineering & QA): Shopify developers build variants using Theme App Extensions, Section Rendering API, or Edge Workers. 10-point cross-browser QA protocol is executed.
+• Week 2 (Engineering & QA): Shopify developers build variants using Shopify Rollouts, Theme App Extensions, Section Rendering API, or Edge Workers. 10-point cross-browser QA protocol is executed.
 • Running Phase (Weeks 3-4): The test runs in production across 2 full weekly business cycles (14 days minimum).
 • Analysis & Hardcoding: Final Bayesian/Frequentist calculations are completed. Winning code is cleanly merged into the core theme within 10 days.`,
         callout: {
@@ -515,12 +515,13 @@ entire feature instantaneously without touching Git.
     sections: [
       {
         heading: 'Understanding Shopify Functions Compiled to WebAssembly (Wasm)',
-        body: `Shopify Functions represent the modern backend compute layer of the Shopify platform, executing compiled WebAssembly (Wasm) with sub-5ms latency SLAs.
+        body: `Shopify Functions represent the modern backend compute layer of the Shopify platform, executing compiled WebAssembly (Wasm) with sub-5ms latency SLAs. Following the retirement of legacy Shopify Scripts (editing stopped April 15, 2026; execution ended June 30, 2026), Functions are the sole native backend customization engine.
 How They Work:
-• Written in Rust or TypeScript/JavaScript and compiled into lightweight WebAssembly (Wasm) binaries using tools like Javy.
+• Written in Rust (recommended for lowest instruction count and best performance) or TypeScript/JavaScript compiled into lightweight WebAssembly (Wasm) binaries using Javy.
 • Executed directly on Shopify’s global server infrastructure within the core checkout pipeline.
-• Ultra-Fast Execution: Runs in under 5 milliseconds with a hard execution limit of 11ms, ensuring checkout velocity is never compromised even during BFCM flash traffic.
-• GraphQL Input Queries: Each Function defines a \`run.graphql\` file requesting only the precise cart and customer fields needed, minimizing payload overhead.
+• Ultra-Fast Execution: Runs in under 5 milliseconds with tight instruction budgets, ensuring checkout velocity is never compromised even during BFCM flash traffic.
+• GraphQL Input Queries: Each Function defines an input query file (e.g. \`src/cart_lines_discounts_generate_run.graphql\`) requesting only the precise cart and customer fields needed, minimizing payload overhead.
+• Network Access Where Supported: While \`.run\` targets are pure and deterministic, optional \`.fetch\` targets (such as \`cart.lines.discounts.generate.fetch\`) support network access when external validation or pricing data is required.
 • Universal Compatibility: Works across modern One-Page Checkout, Shop Pay accelerated checkout, and headless storefronts.`,
         callout: {
           type: 'shopify',
@@ -530,10 +531,10 @@ How They Work:
       {
         heading: 'Building Dynamic Volume and Tiered Discount Logic',
         body: `Volume discounting (e.g., Buy 2 get 10% off, Buy 3 get 20% off) is the most reliable mechanism for lifting Average Order Value.
-Building via Shopify Functions (Discount API):
+Building via the Unified Discount Function API:
+• Shopify consolidated the legacy per-type Product, Order, and Shipping Discount APIs into the unified Discount Function API (\`cart.lines.discounts.generate.run\` for line/order discounts and \`cart.delivery-options.discounts.generate.run\` for shipping discounts).
 • The Function queries incoming cart line items and their quantities via GraphQL.
-• Evaluates quantity thresholds across eligible product collections or variant IDs.
-• Returns an automated discount instruction applied directly to the line items.
+• Evaluates quantity thresholds across eligible product collections or variant IDs and returns \`productDiscountsAdd\` or \`orderDiscountsAdd\` operations.
 • Zero Coupon Codes Required: The discount applies automatically, eliminating coupon hunting drop-offs and preventing promo code leaks to coupon scraper browser extensions.`,
         callout: {
           type: 'tip',
@@ -552,14 +553,15 @@ Building via Shopify Functions (Discount API):
    - Renames shipping methods dynamically based on destination (e.g., "Same-Day Manhattan Courier").
 4. Payment Customization API:
    - Hides high-friction or high-fraud payment methods (like COD) for high-value orders or high-risk fraud scores.`,
-        code: `// Production Shopify Function: Tiered Volume Discount (TypeScript compiled to Wasm via Javy)
-// run.graphql:
-// query RunInput {
+        code: `// Unified Discount Function API (API 2026-10): Tiered Volume Discount
+// Target: cart.lines.discounts.generate.run (src/cart_lines_discounts_generate_run.graphql)
+// query Input {
 //   cart {
 //     lines {
 //       id
 //       quantity
 //       merchandise {
+//         __typename
 //         ... on ProductVariant {
 //           id
 //           product { inAnyCollection(ids: ["gid://shopify/Collection/123456789"]) }
@@ -569,27 +571,20 @@ Building via Shopify Functions (Discount API):
 //   }
 // }
 
+import { ProductDiscountSelectionStrategy } from '../generated/api';
+
 interface CartLine {
   id: string;
   quantity: number;
 }
 
-interface RunInput {
+interface Input {
   cart: {
     lines: CartLine[];
   };
 }
 
-interface FunctionResult {
-  discountApplicationStrategy: 'FIRST' | 'MAXIMUM';
-  discounts: Array<{
-    targets: Array<{ cartLine: { id: string } }>;
-    value: { percentage: { value: number } };
-    message: string;
-  }>;
-}
-
-export function run(input: RunInput): FunctionResult {
+export function cartLinesDiscountsGenerateRun(input: Input) {
   const totalEligibleQuantity = input.cart.lines.reduce((sum, line) => sum + line.quantity, 0);
 
   let discountPercentage = 0;
@@ -599,17 +594,23 @@ export function run(input: RunInput): FunctionResult {
     discountPercentage = 10.0; // 10% off for 2 items
   }
 
-  if (discountPercentage === 0) {
-    return { discountApplicationStrategy: 'FIRST', discounts: [] };
+  if (discountPercentage === 0 || input.cart.lines.length === 0) {
+    return { operations: [] };
   }
 
   return {
-    discountApplicationStrategy: 'FIRST',
-    discounts: [
+    operations: [
       {
-        targets: input.cart.lines.map((line) => ({ cartLine: { id: line.id } })),
-        value: { percentage: { value: discountPercentage } },
-        message: \`Volume Savings: \${discountPercentage}% Off (\${totalEligibleQuantity} Items)\`,
+        productDiscountsAdd: {
+          selectionStrategy: ProductDiscountSelectionStrategy.First,
+          candidates: [
+            {
+              targets: input.cart.lines.map((line) => ({ cartLine: { id: line.id } })),
+              value: { percentage: { value: discountPercentage.toFixed(1) } },
+              message: \`Volume Savings: \${discountPercentage}% Off (\${totalEligibleQuantity} Items)\`,
+            },
+          ],
+        },
       },
     ],
   };
@@ -623,7 +624,7 @@ export function run(input: RunInput): FunctionResult {
     ],
     checklist: [
       'I can compile and deploy a Shopify Function using the Shopify CLI (shopify app generate extension).',
-      'I know how to target Product Discount, Cart Transform, and Delivery Customization APIs.',
+      'I know how to target the unified Discount Function API, Cart Transform, and Delivery Customization APIs.',
     ],
     furtherReading: [
       { title: 'Shopify Functions Developer Reference', url: 'https://shopify.dev/docs/api/functions' },
@@ -636,7 +637,7 @@ export function run(input: RunInput): FunctionResult {
     title: 'Checkout UI Extensions: Trust, Delivery, and Upsell',
     estimatedMinutes: 30,
     objectives: [
-      'Build interactive Checkout UI Extensions using Preact/React primitives.',
+      'Build interactive Checkout UI Extensions using Preact and Polaris web components.',
       'Deploy extensions across checkout steps, Thank You, and Order Status pages.',
       'Inject high-converting order summary upsells into the checkout sidebar.',
     ],
@@ -651,11 +652,10 @@ export function run(input: RunInput): FunctionResult {
     sections: [
       {
         heading: 'The Checkout Extensibility Architecture: Full-Funnel Customization',
-        body: `Checkout Extensibility is Shopify's modern, secure framework for customizing the entire checkout and post-purchase experience with sandboxed UI Extensions and Branding APIs.
+        body: `Checkout Extensibility is Shopify's modern, secure framework for customizing the entire checkout and post-purchase experience with sandboxed UI Extensions and Branding APIs. With \`checkout.liquid\` and additional scripts retired (Plus Thank You/Order Status sunset August 28, 2025; non-Plus upgrade deadline passed August 26, 2026), Checkout and Customer Account UI Extensions are the universal standard, managed in the unified Checkout and accounts editor.
 Architectural Principles:
-• Universal Funnel Coverage: Extensions can be rendered across Information, Shipping, Payment steps (\`purchase.checkout.block.render\`), the Thank You page (\`purchase.thank-you.block.render\`), and New Customer Account Order Status pages (\`customer-account.order-status.block.render\`).
-• Preact Sandbox: Extensions run in an isolated Web Worker thread, preventing rogue scripts from accessing credit card inputs or window objects.
-• Native Shopify UI Components: Interfaces are composed using Shopify’s accessible primitives: \`Banner\`, \`BlockStack\`, \`InlineLayout\`, \`Checkbox\`, \`Button\`, \`TextField\`.
+• Universal Funnel Coverage: Extensions can be rendered across Information, Shipping, Payment steps (\`purchase.checkout.block.render\`), the Thank You page (\`purchase.thank-you.block.render\`), and Customer Account Order Status pages (\`customer-account.order-status.block.render\`).
+• Preact + Polaris Web Components (2025-10+): Since API \`2025-10\`, extensions use Preact (\`@shopify/ui-extensions/preact\`) and Polaris web components (\`<s-banner>\`, \`<s-stack>\`, \`<s-checkbox>\`, \`<s-button>\`, \`<s-text-field>\`) with the global \`shopify\` API object inside an isolated Web Worker thread. (Legacy \`@shopify/ui-extensions-react\` / \`reactExtension\` hooks apply only to API \`2025-07\` and earlier.)
 • Seamless Styling: Components automatically inherit typography, colors, and border radii defined in the Checkout Branding API.`,
         callout: {
           type: 'shopify',
@@ -677,49 +677,54 @@ Winning Checkout Upsells:
       {
         heading: 'Adding Delivery Instructions and Custom Gift Messaging',
         body: `Allowing customers to specify apartment gate codes, delivery notes, or gift card greetings directly inside checkout removes last-mile delivery anxiety:
-• The extension renders a clean \`TextField\` using the Checkout UI extension hooks.
-• Writes the input into the checkout's \`customAttributes\` via \`useApplyAttributeChange\`.
+• The extension renders an \`<s-text-field>\` Polaris web component inside the Preact extension.
+• Writes the input into the checkout's \`customAttributes\` via \`shopify.applyAttributeChange({ type: 'updateAttribute', key, value })\`.
 • The delivery note is stored directly on the Shopify Order object in the Admin, streaming seamlessly into shipping labels (ShipStation/Shippo).`,
-        code: `// Production Checkout UI Extension: 1-Click Shipping Protection Upsell
-import {
-  reactExtension,
-  Banner,
-  BlockStack,
-  Checkbox,
-  useApplyCartLinesChange,
-  useCartLines,
-} from '@shopify/ui-extensions-react/checkout';
+        code: `// Production Checkout UI Extension (API 2026-10): 1-Click Shipping Protection Upsell
+import '@shopify/ui-extensions/preact';
+import { render } from 'preact';
 
-export default reactExtension('purchase.checkout.block.render', () => <ShippingProtectionApp />);
+export default async () => {
+  render(<ShippingProtectionExtension />, document.body);
+};
 
-function ShippingProtectionApp() {
-  const applyCartLinesChange = useApplyCartLinesChange();
-  const cartLines = useCartLines();
+function ShippingProtectionExtension() {
   const PROTECTION_VARIANT_ID = 'gid://shopify/ProductVariant/4491029182910';
+  const lines = shopify.lines.value;
+  const isProtected = lines.some((line) => line.merchandise.id === PROTECTION_VARIANT_ID);
 
-  const isProtected = cartLines.some((line) => line.merchandise.id === PROTECTION_VARIANT_ID);
+  if (!shopify.instructions.value.lines.canAddCartLine) {
+    return null;
+  }
 
-  async function handleToggle(checked: boolean) {
+  async function handleToggle(event: Event) {
+    const checked = (event.currentTarget as HTMLInputElement).checked;
     if (checked) {
-      await applyCartLinesChange({
+      await shopify.applyCartLinesChange({
         type: 'addCartLine',
         merchandiseId: PROTECTION_VARIANT_ID,
         quantity: 1,
       });
     } else {
-      const line = cartLines.find((l) => l.merchandise.id === PROTECTION_VARIANT_ID);
+      const line = shopify.lines.value.find((l) => l.merchandise.id === PROTECTION_VARIANT_ID);
       if (line) {
-        await applyCartLinesChange({ type: 'removeCartLine', id: line.id, quantity: 1 });
+        await shopify.applyCartLinesChange({
+          type: 'removeCartLine',
+          id: line.id,
+          quantity: 1,
+        });
       }
     }
   }
 
   return (
-    <BlockStack spacing="tight">
-      <Checkbox checked={isProtected} onChange={handleToggle}>
-        Add Package Protection & Carbon Neutral Delivery ($2.49)
-      </Checkbox>
-    </BlockStack>
+    <s-stack gap="small">
+      <s-checkbox
+        checked={isProtected}
+        onChange={handleToggle}
+        label="Add Package Protection & Carbon Neutral Delivery ($2.49)"
+      />
+    </s-stack>
   );
 }`,
         language: 'javascript',
@@ -728,12 +733,12 @@ function ShippingProtectionApp() {
     mistakes: [
       'Attempting to use raw HTML elements like <div> or <span> (Extensions only accept Shopify UI components).',
       'Creating heavy external network calls inside checkout extensions that slow down payment completion.',
-      'Attempting direct DOM manipulation instead of using declarative Checkout UI Extension hooks.',
+      'Attempting direct DOM manipulation instead of using Preact, Polaris web components, and the global shopify API.',
     ],
     checklist: [
       'I can build a 1-click product add extension inside Shopify Checkout.',
       'I know how to target Thank You and Order Status extension points.',
-      'I know how to use standard extension hooks (useCartLines, useApplyCartLinesChange, useApplyAttributeChange).',
+      'I know how to use standard extension APIs (shopify.lines, shopify.instructions, shopify.applyCartLinesChange, shopify.applyAttributeChange).',
     ],
     furtherReading: [
       { title: 'Shopify Checkout UI Components Directory', url: 'https://shopify.dev/docs/api/checkout-ui-extensions/components' },
@@ -767,8 +772,8 @@ How the Edge Split Operates:
 2. Visitor Assignment: The worker checks the \`Cookie\` header. If absent, it assigns the visitor to Control or Variant via deterministic hashing.
 3. Stream Modification or Origin Rewrite: The worker rewrites the incoming request to fetch the appropriate Shopify alternate template (\`?view=experiment-v2\`) and sets the tracking cookie on the response.`,
         callout: {
-          type: 'tip',
-          text: 'Edge Workers introduce less than 4ms of processing latency, completely invisible to human perception.',
+          type: 'shopify',
+          text: 'Before building an external edge proxy, evaluate Shopify Rollouts for native, server-side, flicker-free A/B experiments across themes, discounts, catalogs, and checkout & accounts (with Admin GraphQL rollouts queries and rollouts/* webhooks since 2026-10). Use Edge Workers when you need custom HTMLRewriter mutations or cross-origin/headless routing.',
         },
       },
       {
@@ -842,7 +847,8 @@ export default {
       'I verify 0ms flicker on mobile devices via edge routing.',
     ],
     furtherReading: [
-      { title: 'Vercel Edge Middleware A/B Testing Guide', url: 'https://vercel.com/docs/concepts/functions/edge-middleware' },
+      { title: 'Vercel Edge Middleware A/B Testing Guide', url: 'https://vercel.com/docs/functions/edge-middleware' },
+      { title: 'Cloudflare Workers HTMLRewriter', url: 'https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/' },
     ],
   },
   {
@@ -866,8 +872,8 @@ export default {
     },
     sections: [
       {
-        heading: 'Bypassing Ad Blockers, Safari ITP, and Third-Party Cookie Deprecation',
-        body: `Browser privacy defenses (Safari Intelligent Tracking Prevention, Firefox Enhanced Tracking Protection, Brave, and uBlock Origin ad blockers) block up to 30% of client-side analytics pixels.
+        heading: 'Bypassing Ad Blockers, Safari ITP, and Cross-Browser Cookie Restrictions',
+        body: `Browser privacy defenses (Safari Intelligent Tracking Prevention, Firefox Enhanced Tracking Protection, Brave, and uBlock Origin ad blockers) block up to 30% of client-side analytics pixels. While Chrome retained third-party cookies under a user-choice model and retired most Privacy Sandbox APIs, Safari and Firefox still block third-party cookies and cap client-set JS cookies.
 The Consequences for CRO:
 • Under-Reported Conversions: Ad platforms (Meta, Google) fail to attribute sales, making ad spend appear inefficient and starving automated bidding algorithms of signal.
 • Truncated Cookies: Safari truncates client-side JavaScript cookies to 7 days (or 24 hours if arriving via a tracking click-ID parameter like \`fbclid\` or \`gclid\`), breaking attribution for shoppers who convert a week later.
@@ -910,7 +916,7 @@ interface ConversionEventPayload {
 
 async function dispatchServerSideConversion(payload: ConversionEventPayload) {
   // 1. Dispatch to Meta Conversions API (CAPI)
-  const metaResponse = await fetch('https://graph.facebook.com/v21.0/YOUR_PIXEL_ID/events', {
+  const metaResponse = await fetch('https://graph.facebook.com/YOUR_GRAPH_API_VERSION/YOUR_PIXEL_ID/events', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -957,7 +963,7 @@ async function dispatchServerSideConversion(payload: ConversionEventPayload) {
     title: 'Hydrogen and Oxygen for CRO: Headless Optimization',
     estimatedMinutes: 25,
     objectives: [
-      'Understand how Shopify Hydrogen (powered by React Router v7 & Vite) enables sub-100ms page transitions.',
+      'Understand how Shopify Hydrogen (2026-10 framework-agnostic toolkit on Oxygen or any server runtime) enables sub-100ms page transitions.',
       'Implement optimistic cart updates using React and Storefront API.',
       'Avoid common headless CRO traps (broken tracking, missing native apps).',
     ],
@@ -971,11 +977,11 @@ async function dispatchServerSideConversion(payload: ConversionEventPayload) {
     },
     sections: [
       {
-        heading: 'Sub-100ms Transitions with Shopify Hydrogen (React Router v7 / Vite) & Oxygen',
-        body: `Shopify Hydrogen is an opinionated headless React framework built on React Router v7 and Vite, deployed globally to Shopify's Oxygen edge hosting platform.
+        heading: 'Sub-100ms Transitions with Shopify Hydrogen 2026-10 & Oxygen',
+        body: `Hydrogen \`2026-10\` (GA October 14, 2026) is Shopify's **framework-agnostic toolkit** (\`@shopify/hydrogen\`) for building custom storefronts on the Storefront API. Unlike legacy Hydrogen (\`2026-04\` and earlier, which was a full-stack Remix/React Router framework), Hydrogen \`2026-10\` plugs into your own stack—with official starters for React Router and Next.js, React bindings at \`@shopify/hydrogen/react\`, and framework-agnostic stores deployed to Oxygen or other server runtimes.
 Why Headless Unlocks Extreme CRO Velocity:
-• Instant Page Navigation: React Router pre-fetches next-page data as soon as the user hovers over a link. Clicking a collection item renders the PDP in under 80 milliseconds!
-• Subrequest Profiling: Built-in Subrequests tooling tracks every GraphQL Storefront API call, caching cacheable queries at the edge (\`Cache-Control: public, max-age=1, stale-while-revalidate=9\`).
+• Instant Page Navigation: Framework route pre-fetching loads next-page data on link hover, rendering PDPs in under 80 milliseconds.
+• Subrequest Caching: \`createStorefrontClient\` caches Storefront API GraphQL queries at the edge (\`Cache-Control: public, max-age=1, stale-while-revalidate=9\`).
 • Zero Full-Page Renders: Browsing feels like a high-performance native mobile application.
 • Complete Architectural Freedom: Full control over DOM structure, edge caching headers, and custom micro-interactions.`,
         callout: {
@@ -1003,27 +1009,32 @@ Common Headless Disasters:
 • Missing Shopify Apps: 90% of Shopify apps depend on Liquid theme injection. When you go headless, your review apps, subscription widgets, and wishlist tools cease to function unless rewritten via Storefront APIs.
 • Broken Tracking: Third-party analytics pixels that rely on standard \`theme.liquid\` will not capture headless Single Page Application (SPA) route changes unless instrumented manually via Storefront Customer Events.
 • Cost Overruns: Maintaining a headless codebase requires dedicated React engineering teams.`,
-        code: `// Optimistic Cart Addition Pattern in Shopify Hydrogen (React Router v7 / Vite)
-import { useFetcher } from 'react-router';
+        code: `// Optimistic Cart Addition Pattern in Shopify Hydrogen 2026-10 (React)
+import { canAddToCart } from '@shopify/hydrogen';
+import { useProductForm } from '../lib/product';
+import type { ProductData } from '../lib/product-query';
 
-export function AddToCartButton({ variantId, children }: { variantId: string; children: React.ReactNode }) {
-  const fetcher = useFetcher();
-
-  // Optimistically determine if item is adding based on pending form submission
-  const isOptimistic = fetcher.state !== 'idle';
+export function AddToCartButton({ product, children }: { product: ProductData; children: React.ReactNode }) {
+  const { options, formProps, register, pending } = useProductForm();
+  const addable = canAddToCart(product, options);
 
   return (
-    <fetcher.Form action="/cart" method="post">
-      <input type="hidden" name="cartAction" value="ADD_TO_CART" />
-      <input type="hidden" name="lines" value={JSON.stringify([{ merchandiseId: variantId, quantity: 1 }])} />
-      
-      <button 
-        type="submit" 
-        className={\`btn-atc \${isOptimistic ? 'btn-atc--optimistic-active' : ''}\`}
+    <form {...formProps()}>
+      <input type="hidden" {...register('merchandiseId', {})} />
+      <input type="hidden" {...register('quantity', { value: 1 })} />
+
+      <button
+        {...register('addToCart', {})}
+        aria-disabled={!addable}
+        aria-busy={pending}
+        className={\`btn-atc \${pending ? 'btn-atc--optimistic-active' : ''}\`}
+        onClick={(event) => {
+          if (!addable) event.preventDefault();
+        }}
       >
-        {isOptimistic ? 'Adding to bag...' : children}
+        {pending ? 'Adding to bag...' : children}
       </button>
-    </fetcher.Form>
+    </form>
   );
 }`,
         language: 'javascript',
@@ -1031,11 +1042,11 @@ export function AddToCartButton({ variantId, children }: { variantId: string; ch
     ],
     mistakes: [
       'Migrating to Hydrogen to fix poor conversion when the root cause was bad pricing and unclear value propositions.',
-      'Forgetting to implement proper SEO meta tags and structured data on Remix routes.',
+      'Forgetting to implement proper SEO meta tags and structured data on headless routes.',
     ],
     checklist: [
       'I can evaluate whether Hydrogen makes economic sense for a brand.',
-      'I know how to implement optimistic cart mutations in Remix.',
+      'I know how to implement optimistic cart mutations in Hydrogen 2026-10.',
     ],
     furtherReading: [
       { title: 'Shopify Hydrogen Documentation', url: 'https://shopify.dev/docs/custom-storefronts/hydrogen' },
@@ -1073,7 +1084,7 @@ The 10 Deliverables Breakdown:
 • Deliverable 4: Zero-Flicker A/B Split Testing Harness (< 1KB).
 • Deliverable 5: High-Converting Ajax Slide-Out Cart Drawer.
 • Deliverable 6: Multi-Tier Free Shipping & Gamified AOV Progress Bar.
-• Deliverable 7: Native Shopify Plus Checkout UI Extension.
+• Deliverable 7: Native Checkout UI Extension (checkout steps on Plus; Thank You / Order Status on all plans).
 • Deliverable 8: Core Web Vitals Optimization (Sub-2.5s LCP, zero CLS).
 • Deliverable 9: 14-Day Live Experiment Execution & Statistical Evaluation Report.
 • Deliverable 10: Executive Portfolio Case Study & Loom Video Teardown.`,
@@ -1101,7 +1112,7 @@ The 10 Deliverables Breakdown:
 2. Shopify CLI & GitHub Integration: Clone the base theme repo, link your Shopify Partner organization, and configure automated GitHub pull request workflows.
 3. Chrome DevTools & GA4 DebugView: Configure your local browser testing environment for performance profiling and real-time event telemetry verification.`,
         code: `# Capstone Development Environment Setup Shell Script
-# 1. Install or update Shopify CLI
+# 1. Install or update Shopify CLI (v3.84.0+ required for password-protected dev stores)
 npm install -g @shopify/cli@latest
 
 # 2. Authenticate with your Shopify Partner Organization
@@ -1294,7 +1305,7 @@ register(({ analytics, browser, init }) => {
         heading: 'Shipping the Mobile-First PDP with Theme Blocks, Swatches, and Sticky ATC',
         body: `Deliverables 3, 5, 6, and 7 represent the physical storefront conversion components:
 1. High-Performance Modular PDP Buy Box:
-   - Built with modern Shopify Theme Blocks in \`/blocks/*.liquid\` and rendered dynamically via \`{% content_for 'blocks' %}\`.
+   - Built with modern Shopify Theme Blocks in \`/blocks/*.liquid\` (as in Shopify's Horizon reference theme) and rendered dynamically via \`{% content_for 'blocks' %}\` (with the Liquid July '26 developer preview also adding \`{% block %}\` and partials).
    - Responsive Liquid image tags utilizing \`image_url\` filter and \`fetchpriority="high"\` for instant LCP.
    - Accessible variant pill and color swatch selectors supporting up to 2,048 variants and Shopify Combined Listings.
    - 44px minimum tap targets optimized for mobile thumb ergonomics.
@@ -1321,7 +1332,7 @@ register(({ analytics, browser, init }) => {
       {
         heading: 'Deploying the Checkout Delivery & Trust UI Extension',
         body: `Deliverable 7 brings enterprise polish to the checkout step:
-• Native Checkout UI Extension: Built using Shopify’s React extension primitives across \`purchase.checkout.block.render\`.
+• Native Checkout UI Extension: Built using Preact and Polaris web components (\`@shopify/ui-extensions/preact\`) across \`purchase.checkout.block.render\`.
 • Dynamic Order Protection Toggle: Injects a 1-click checkbox for transit protection directly into the payment or order summary block.
 • Reassurance Trust Accordion: Displays clear contact information and return policy guarantees directly adjacent to the Pay Now button.`,
         code: `<!-- Production Deliverable 3 & 5 Architecture Verification Checklist -->
@@ -1334,7 +1345,7 @@ register(({ analytics, browser, init }) => {
     <li>✓ Sticky ATC: IntersectionObserver trigger (<1KB vanilla JS)</li>
     <li>✓ Cart Drawer: Section Rendering API dynamic update</li>
     <li>✓ Shipping Bar: Multi-tier dynamic threshold with confetti celebration</li>
-    <li>✓ Checkout Extension: React/Preact UI Extension with Shop Pay support</li>
+    <li>✓ Checkout Extension: Preact + Polaris web components UI Extension with Shop Pay support</li>
   </ul>
 </div>`,
         language: 'html',
@@ -1381,7 +1392,7 @@ register(({ analytics, browser, init }) => {
 • Telemetry Integration: Dispatches custom \`experiment_impression\` events to the dataLayer with complete experiment and variant metadata.`,
         callout: {
           type: 'tip',
-          text: 'Deliverable 4 proves that you can run rigorous experiments without paying $500/month for third-party client-side testing apps.',
+          text: 'Deliverable 4 proves that you can run rigorous experiments without paying $500/month for third-party client-side testing apps—and complements Shopify Rollouts for native server-side theme experiments.',
         },
       },
       {
@@ -1645,12 +1656,12 @@ console.table(INTERVIEW_STATS_CHEAT_SHEET);`,
 2. What causes Cumulative Layout Shift (CLS) on Shopify PDPs, and how do you eliminate it using Liquid and CSS aspect-ratio?
 3. How do you prevent Flash of Unstyled Content (FOUC) in client-side A/B testing without using blocking anti-flicker opacity hacks?
 4. How do Shopify Functions (WebAssembly) guarantee sub-5ms execution latency at checkout?
-5. Why are Checkout UI Extensions and Web Pixels sandboxed in Web Workers, and what UI/DOM restrictions does that create?
+5. Why are Checkout UI Extensions (Preact + Polaris web components) and Web Pixels sandboxed in Web Workers, and what UI/DOM restrictions does that create?
 6. How does \`fetchpriority="high"\` and \`loading="eager"\` interact with browser preload scanners for LCP hero images?
 7. What is the difference between client-side dataLayer tracking and server-side Meta CAPI with Google Consent Mode v2?
 8. How do you handle high-variant catalogs (up to 2,048 variants) using the GraphQL Admin API and Shopify Combined Listings?
-9. When would you recommend headless Hydrogen (React Router v7 / Vite) over a native Liquid theme?
-10. How do you diagnose Interaction to Next Paint (INP) latency on heavy Shopify PDPs?`,
+9. When would you recommend headless Hydrogen (the 2026-10 framework-agnostic toolkit for React Router or Next.js) over a native Liquid theme (Horizon / Theme Blocks)?
+10. How do you diagnose Interaction to Next Paint (INP) latency on heavy Shopify PDPs, and how does structured product data/taxonomy support agentic commerce (Shop MCP & UCP)?`,
         callout: {
           type: 'tip',
           text: 'Practice explaining these concepts out loud. Concise, articulate technical answers demonstrate true mastery.',
@@ -1659,9 +1670,9 @@ console.table(INTERVIEW_STATS_CHEAT_SHEET);`,
       {
         heading: 'Explaining Section Rendering, Checkout Extensibility, and Web Pixels',
         body: `Be ready to walk through Shopify's modern architecture stack:
-• Theme Blocks & Section Rendering API: Allows modular blocks in \`/blocks\` rendered via \`{% content_for 'blocks' %}\`, and dynamic HTML fragment updates via AJAX query parameters, keeping logic in Liquid and eliminating client-side template bloat.
-• Checkout Extensibility: Delivers sandboxed, performant UI extensions and WebAssembly Functions that run seamlessly across One-Page Checkout and Shop Pay.
-• Web Pixels API: Safe, isolated customer event bus in Web Workers providing 100% reliable telemetry across the entire funnel without slowing down the main browsing thread or risking checkout crashes.`,
+• Theme Blocks & Section Rendering API: Allows modular blocks in \`/blocks\` (as in Shopify's Horizon reference theme) rendered via \`{% content_for 'blocks' %}\`, and dynamic HTML fragment updates via AJAX query parameters, keeping logic in Liquid and eliminating client-side template bloat.
+• Checkout Extensibility: Delivers sandboxed, performant UI extensions (Preact + Polaris web components) and WebAssembly Functions that run seamlessly across One-Page Checkout and Shop Pay.
+• Web Pixels API & Agentic Readiness: Safe, isolated customer event bus in Web Workers providing 100% reliable telemetry across the entire funnel, paired with clean product taxonomy and metafields for Shopify Catalog, Shop MCP, and Universal Commerce Protocol (UCP) discovery.`,
         callout: {
           type: 'shopify',
           text: 'Showing that you are fully versed in modern Shopify standards (Theme Blocks, Combined Listings, 2,048 variants, Web Pixels) immediately disqualifies developers stuck in legacy 2018 patterns.',
@@ -1674,10 +1685,12 @@ Deliver the Senior Engineering Breakdown:
 "To optimize Largest Contentful Paint (LCP) and Interaction to Next Paint (INP) on a Shopify PDP, I inspect the network waterfall to identify the hero image. I ensure it uses responsive Liquid \`srcset\` via the \`image_tag\` filter, apply \`loading='eager'\` and \`fetchpriority='high'\`, inject a preload link in \`<head>\`, and wrap the container in an explicit CSS aspect-ratio wrapper to prevent Cumulative Layout Shift. For INP, I debounce swatch listeners, defer non-critical analytics apps, and avoid long tasks during cart drawer opens."`,
         code: `// Technical Interview Quick-Reference Architecture Summary
 export const SHOPIFY_CRO_TECH_STACK = {
-  templating: 'Liquid + Theme Blocks (/blocks) + Section Rendering API',
-  checkout: 'Checkout Extensibility + Checkout UI Extensions (Preact) + Shopify Functions (Wasm)',
-  variants: 'Up to 2,048 variants via GraphQL Admin API + Shopify Combined Listings',
-  headless: 'Hydrogen (React Router v7 / Vite) on Oxygen',
+  templating: 'Horizon Reference Theme + Liquid + Theme Blocks (/blocks) + Section Rendering API',
+  checkout: 'Checkout Extensibility + Checkout UI Extensions (Preact + Polaris Web Components) + Shopify Functions (Wasm)',
+  variants: 'Up to 2,048 variants via GraphQL Admin API (2026-10) + Shopify Combined Listings',
+  headless: 'Hydrogen 2026-10 (framework-agnostic toolkit for React Router / Next.js) on Oxygen',
+  nativeTesting: 'Shopify Rollouts (server-side A/B experiments)',
+  agenticReadiness: 'Shopify Catalog, Shop MCP & Universal Commerce Protocol (UCP)',
   telemetry: 'Shopify Web Pixels API (Web Worker) + Google Consent Mode v2 + Meta CAPI',
   edgeRouting: 'Cloudflare Workers (HTMLRewriter)',
   performanceBudget: 'Sub-2.0s LCP, Sub-200ms INP, Sub-0.05 CLS',

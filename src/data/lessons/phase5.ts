@@ -13,7 +13,7 @@ export const PHASE_5_LESSONS: Lesson[] = [
     objectives: [
       'Understand why 75%+ of Shopify traffic is mobile and how desktop-first optimization biases harm conversion.',
       'Master Steven Hoober’s thumb-zone ergonomics for one-handed mobile browsing.',
-      'Diagnose mobile viewport height shifts (dvvh vs vh) and keyboard-induced form clipping.',
+      'Diagnose mobile viewport height shifts (dvh vs vh) and keyboard-induced form clipping.',
     ],
     videoSource: {
       title: 'Shopify Mobile Design Optimization Tips for Better SEO & CRO',
@@ -44,7 +44,7 @@ The mobile screen divides into three critical ergonomic zones:
 3. Hard-to-Reach Zone (Top 20%): Requires shifting grip or using a second hand. Placing critical interactive CTAs here increases drop-off by 18–24%.`,
         code: `/* Ergonomic Touch Target Standard */
 .btn-mobile-primary {
-  min-height: 48px; /* Meets WCAG 2.2 AAA 44x44px + touch padding */
+  min-height: 48px; /* Exceeds WCAG 2.2 AAA 44x44px enhanced target size */
   padding: 14px 20px;
   font-size: 16px; /* Prevents iOS auto-zoom on form focus */
   border-radius: 8px;
@@ -166,6 +166,10 @@ document.addEventListener('DOMContentLoaded', () => {
       {
         heading: 'Bottom Sheet Architecture for Multi-Variant Products',
         body: `If a product has 3 color variants and 5 sizes, squeezing 15 variant options into a 60px bottom bar is impossible. Instead, tapping the sticky button opens a lightweight native Bottom Sheet modal with high-contrast radio tiles, letting the user tap their size and immediately add to cart without jumping back up the page.`,
+        callout: {
+          type: 'note',
+          text: 'Keep tap handlers lightweight to protect Interaction to Next Paint (INP ≤ 200ms). Avoid synchronous layout reads inside the sticky CTA click handler before opening the bottom sheet.',
+        },
       },
     ],
     mistakes: [
@@ -208,7 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
       },
       {
         heading: 'Proper HTML5 Form Attributes for Mobile',
-        body: `Shopify Checkout Extensibility and custom newsletter/discount forms must provide precise browser hints to open the exact keyboard needed:`,
+        body: `While Shopify Checkout and Checkout UI Extensions (built with Polaris web components like \`<s-text-field>\`) handle mobile keyboard ergonomics natively, custom theme forms (newsletter signups, account forms, cart notes, and RFQ modals) must provide precise HTML5 hints to open the exact keyboard needed:`,
         code: `<!-- Optimized Mobile Form Inputs -->
 <!-- Phone: Opens telephone keypad -->
 <input
@@ -287,10 +291,10 @@ document.addEventListener('DOMContentLoaded', () => {
         body: `Shop Pay, Apple Pay, and Google Pay eliminate 10+ form fields, address typos, and the need for physical credit cards. A user can complete an order in under 12 seconds with Touch ID or Face ID. Shopify studies reveal that Shop Pay checkouts convert 1.72x higher on mobile than standard 3-step checkouts.`,
       },
       {
-        heading: 'The Accelerated Checkout Pitfall: The Discount Code Trap',
-        body: `While 1-tap checkout dramatically reduces physical friction, it creates a subtle psychological friction point: if a shopper has a promo code from an ad, tapping "Buy with Shop Pay" immediately opens a payment sheet that historically bypassed the discount input field.
+        heading: 'The Accelerated Checkout Pitfall: Promo & Tiered Discount Friction',
+        body: `While 1-tap checkout dramatically reduces physical friction, it creates a subtle psychological friction point if a shopper expects a promo code from an ad or a cart-drawer tiered offer to apply automatically before they tap an express wallet button.
 
-To fix this, high-converting Shopify stores implement an in-cart promo code entry field before the accelerated buttons, applying the discount via the Shopify Ajax Cart API before the checkout sheet triggers.`,
+To prevent discount confusion, high-converting Shopify stores let shoppers apply promo codes directly in the cart drawer (via \`/discount/CODE\` or the Cart Ajax API) before tapping the accelerated checkout buttons, ensuring the discounted total is reflected immediately in the wallet sheet.`,
         code: `// Apply discount to cart before 1-tap checkout
 async function applyCartDiscount(code) {
   const response = await fetch('/discount/' + encodeURIComponent(code));
@@ -302,10 +306,10 @@ async function applyCartDiscount(code) {
         language: 'javascript',
       },
       {
-        heading: 'Dynamic Checkout Button (additional_checkout_buttons) Best Practices',
-        body: `In Shopify Liquid, \`{{ content_for_additional_checkout_buttons }}\` injects dynamic wallet buttons based on the user's browser, OS, and active credentials.
-1. Place dynamic checkout buttons directly below the main Add to Cart button on PDP.
-2. Provide a subtle "Or pay with regular checkout" divider to reassure customers who want to use alternative payment methods.`,
+        heading: 'Dynamic Checkout Buttons in Liquid (PDP vs Cart)',
+        body: `Shopify provides two distinct Liquid patterns for accelerated checkout buttons:
+1. **Product Pages (PDP)**: Inside \`{% form 'product', product %}\`, use \`{{ form | payment_button }}\` to render the single dynamically recommended accelerated checkout button (such as Shop Pay or Apple Pay) directly below Add to Cart.
+2. **Cart & Cart Drawer**: Use \`{% if additional_checkout_buttons %}{{ content_for_additional_checkout_buttons }}{% endif %}\` to display all active accelerated wallet buttons alongside a clear "Or" divider above standard checkout.`,
       },
     ],
     mistakes: [
@@ -319,6 +323,7 @@ async function applyCartDiscount(code) {
       'Ensure in-cart discount code applies cleanly to the wallet checkout total.',
     ],
     furtherReading: [
+      { title: 'Shopify Dev: Accelerated Checkout in Themes', url: 'https://shopify.dev/docs/storefronts/themes/pricing-payments/accelerated-checkout' },
       { title: 'Shopify Engineering: Inside Shop Pay Acceleration', url: 'https://shopify.engineering' },
     ],
   },
@@ -374,7 +379,7 @@ Fix this by reserving vertical min-height placeholders in CSS so zero layout shi
     ],
     checklist: [
       'Run Lighthouse with mobile device emulation and Slow 4G throttling.',
-      'Verify mobile CLS score is strictly below 0.05.',
+      'Verify mobile Core Web Vitals at p75 field data: CLS ≤ 0.1 (aim for < 0.05), LCP ≤ 2.5s, and INP ≤ 200ms.',
       'Ensure all images have width and height attributes in rendered HTML.',
     ],
     furtherReading: [
@@ -487,6 +492,10 @@ Example comparison:
 - Material/Quality differentiator (e.g. "GOTS Certified 100% Organic Cotton")
 - Speed/Delivery differentiator (e.g. "Order by 2 PM for Same-Day Dispatch")
 - Risk-reversal differentiator (e.g. "30-Night Sleep Trial or 100% Full Refund")`,
+        callout: {
+          type: 'shopify',
+          text: 'Clarity also powers agentic commerce: AI shopping assistants (via Shopify Catalog, Shop MCP, and the Universal Commerce Protocol) parse product titles, structured metafields, and explicit spec bullets to recommend products. Literal, unambiguous copy converts both 5-second human scanners and AI agents.',
+        },
       },
     ],
     mistakes: [
@@ -587,7 +596,7 @@ This single adjustment eliminates sizing hesitation and reduces return rates by 
         heading: 'Concrete Delivery Timelines vs Vague Promises',
         body: `Displaying "Fast Shipping" provides zero emotional safety. Displaying:
 *"Order within the next 3 hrs 12 mins to receive by Thursday, Oct 12 with Free Express Shipping"*
-relieves operational anxiety instantly and introduces natural, legitimate urgency.`,
+relieves operational anxiety instantly and introduces natural, legitimate urgency. Eligible Shopify merchants can also enable **Shop Promise** badges to surface verified delivery-date guarantees directly on PDPs and in checkout.`,
         code: `{% comment %} snippets/delivery-estimator.liquid {% endcomment %}
 <div class="delivery-estimator" id="DeliveryEstimator">
   <span class="delivery-estimator__icon">🚚</span>
@@ -766,33 +775,37 @@ High-ticket purchases involve:
         body: `Wholesale and bulk purchasers are motivated by unit margin expansion. Presenting clear bulk discount tiers (e.g. Buy 5 save 10%, Buy 20 save 20%, Buy 50 save 35%) incentivizes buyers to expand their basket size to cross the next volume tier threshold, driving dramatic Average Order Value (AOV) growth.`,
       },
       {
-        heading: 'Shopify Liquid Implementation with Metafields',
-        body: `We can configure volume discount rules using Shopify product metafields (\`product.metafields.pricing.tiers\`) and render an interactive table directly above the quantity selector:`,
-        code: `{% comment %} snippets/volume-pricing-table.liquid {% endcomment %}
-<div class="volume-pricing" id="VolumePricing">
-  <div class="volume-pricing__header">
-    <span>Quantity</span>
-    <span>Unit Price</span>
-    <span>Savings</span>
+        heading: 'Native B2B Volume Pricing vs DTC Discount Functions',
+        body: `On Shopify Plus B2B, **Catalogs & Price Lists** support native **Quantity Rules** (\`variant.quantity_rule\` — min, max, increment) and **Volume Pricing** (\`variant.quantity_price_breaks\`) directly in Liquid, automatically scoped to the logged-in B2B company location.
+
+For DTC stores without B2B Price Lists, render the tier table from product metafields or theme blocks and enforce the discount on the backend with the **Shopify Discount Function API** (\`cart.lines.discounts.generate.run\`, API \`2026-10\`). Legacy Shopify Scripts stopped executing on June 30, 2026.`,
+        code: `{% comment %} snippets/volume-pricing-table.liquid (Native B2B + DTC fallback) {% endcomment %}
+{% assign current_variant = product.selected_or_first_available_variant %}
+
+{% if current_variant.quantity_price_breaks_configured? %}
+  <div class="volume-pricing" id="VolumePricing">
+    <div class="volume-pricing__header">
+      <span>Quantity</span>
+      <span>Unit Price</span>
+      <span>Savings</span>
+    </div>
+    <div class="volume-pricing__rows">
+      <div class="volume-pricing__row is-active" data-min-qty="{{ current_variant.quantity_rule.min | default: 1 }}">
+        <span>{{ current_variant.quantity_rule.min | default: 1 }}+ units</span>
+        <span>{{ current_variant.price | money }}</span>
+        <span class="badge badge-gray">Standard</span>
+      </div>
+      {% for price_break in current_variant.quantity_price_breaks %}
+        {% assign savings_pct = current_variant.price | minus: price_break.price | times: 100.0 | divided_by: current_variant.price | round %}
+        <div class="volume-pricing__row" data-min-qty="{{ price_break.minimum_quantity }}">
+          <span>{{ price_break.minimum_quantity }}+ units</span>
+          <span>{{ price_break.price | money }}</span>
+          <span class="badge badge-success">Save {{ savings_pct }}%</span>
+        </div>
+      {% endfor %}
+    </div>
   </div>
-  <div class="volume-pricing__rows">
-    <div class="volume-pricing__row is-active" data-min-qty="1" data-discount="0">
-      <span>1 – 4 units</span>
-      <span>{{ product.price | money }}</span>
-      <span class="badge badge-gray">Standard</span>
-    </div>
-    <div class="volume-pricing__row" data-min-qty="5" data-discount="10">
-      <span>5 – 19 units</span>
-      <span>{{ product.price | times: 0.90 | money }}</span>
-      <span class="badge badge-success">Save 10%</span>
-    </div>
-    <div class="volume-pricing__row" data-min-qty="20" data-discount="20">
-      <span>20+ units</span>
-      <span>{{ product.price | times: 0.80 | money }}</span>
-      <span class="badge badge-indigo">Save 20%</span>
-    </div>
-  </div>
-</div>
+{% endif %}
 
 <script>
 document.querySelectorAll('.volume-pricing__row').forEach(row => {
@@ -817,9 +830,11 @@ document.querySelectorAll('.volume-pricing__row').forEach(row => {
     checklist: [
       'Ensure volume pricing tiers are visually clickable.',
       'Highlight the currently selected tier based on current quantity value.',
-      'Validate discount application with Shopify Functions or automatic script discounts.',
+      'Validate discount application with native Shopify B2B Price Lists (quantity_price_breaks) or the Discount Function API (cart.lines.discounts.generate.run).',
     ],
     furtherReading: [
+      { title: 'Shopify Dev: Liquid variant.quantity_price_breaks', url: 'https://shopify.dev/docs/api/liquid/objects/quantity_price_break' },
+      { title: 'Shopify Dev: Discount Function API (2026-10)', url: 'https://shopify.dev/docs/api/functions/2026-10/discount' },
       { title: 'Shopify Help: Volume Pricing & Quantity Rules in B2B', url: 'https://help.shopify.com/en/manual/b2b' },
     ],
   },
@@ -1029,24 +1044,26 @@ The high-converting standard is a polite, non-intrusive floating header banner:
 *"Viewing in USD. Switch to Euro (€) with free shipping to Germany? [Switch] [Keep USD] (x)"*`,
       },
       {
-        heading: 'Shopify Country Selector in Liquid',
-        body: `Using native Liquid \`localization\` forms allows seamless currency and market switching without third-party app bloat:`,
+        heading: 'Shopify Country Selector & Localization Discovery in Liquid',
+        body: `Using native Liquid \`localization\` forms allows seamless currency and market switching without third-party app bloat, while the Localization Discovery endpoint (\`/browsing_context_suggestions.json\`) powers non-intrusive market recommendation banners:`,
         code: `{% comment %} snippets/market-localization-form.liquid {% endcomment %}
-{% form 'localization', id: 'LocalizationForm' %}
-  <div class="market-selector">
-    <label for="CountryCode" class="visually-hidden">Country / Region</label>
-    <select name="country_code" id="CountryCode" onchange="this.form.submit()">
-      {% for country in localization.available_countries %}
-        <option
-          value="{{ country.iso_code }}"
-          {% if country.iso_code == localization.country.iso_code %}selected{% endif %}
-        >
-          {{ country.name }} ({{ country.currency.iso_code }} {{ country.currency.symbol }})
-        </option>
-      {% endfor %}
-    </select>
-  </div>
-{% endform %}`,
+{% if localization.available_countries.size > 1 %}
+  {% form 'localization', id: 'LocalizationForm' %}
+    <div class="market-selector">
+      <label for="CountryCode" class="visually-hidden">Country / Region</label>
+      <select name="country_code" id="CountryCode" onchange="this.form.submit()">
+        {% for country in localization.available_countries %}
+          <option
+            value="{{ country.iso_code }}"
+            {% if country.iso_code == localization.country.iso_code %}selected{% endif %}
+          >
+            {{ country.name }} ({{ country.currency.iso_code }} {{ country.currency.symbol }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+  {% endform %}
+{% endif %}`,
         language: 'liquid',
       },
     ],
@@ -1061,6 +1078,7 @@ The high-converting standard is a polite, non-intrusive floating header banner:
       'Ensure currency symbols update instantaneously on variant selection.',
     ],
     furtherReading: [
+      { title: 'Shopify Dev: Support Multiple Currencies & Languages', url: 'https://shopify.dev/docs/storefronts/themes/markets/multiple-currencies-languages' },
       { title: 'Shopify Help: Setting up Shopify Markets', url: 'https://help.shopify.com/en/manual/markets' },
     ],
   },
@@ -1136,14 +1154,14 @@ Shopify Payments multi-currency processing charges the customer in their local n
       {
         heading: 'The Fallacy of Credit Card Universality',
         body: `In the US, 80%+ of online orders use Visa, Mastercard, or Amex. In international markets, credit card dominance disappears:
-- Netherlands: 70%+ of all ecommerce transactions are made via **iDEAL** (direct bank transfer). Stores without iDEAL cannot succeed in the Netherlands.
-- Germany & Nordics: **Klarna Pay Later** / Sofort and invoice billing dominate. Germans have a cultural aversion to credit debt.
+- Netherlands: 70%+ of all ecommerce transactions are made via **iDEAL** (increasingly unified with the European **Wero** wallet). Stores without iDEAL cannot succeed in the Netherlands.
+- Germany & Nordics: **Klarna** (Pay Later, Pay Now / direct bank transfer — which absorbed Sofort — and invoice billing) dominates. Germans have a cultural aversion to revolving credit debt.
 - Brazil: **PIX** (instant central bank QR payments) and Boleto Bancário account for 60%+ of digital volume.
 - GCC (Saudi Arabia, UAE): **Mada**, Tabby/Tamara, and Cash on Delivery (COD) are essential.`,
       },
       {
         heading: 'Enabling Local Payment Methods in Shopify',
-        body: `With Shopify Payments, local payment methods (iDEAL, Bancontact, EPS, Klarna, Sofort) can be toggled directly in Admin settings without installing clunky external redirection gateways. When active, Shopify automatically surfaces the correct local payment icons to shoppers based on their shipping address.`,
+        body: `With Shopify Payments, local payment methods (iDEAL, Bancontact, EPS, Klarna, TWINT, etc.) can be toggled directly in Admin settings without installing clunky external redirection gateways. When active, Shopify automatically surfaces the correct local payment icons to shoppers based on their shipping address and market.`,
       },
       {
         heading: 'Managing Cash on Delivery (COD) Return Friction',

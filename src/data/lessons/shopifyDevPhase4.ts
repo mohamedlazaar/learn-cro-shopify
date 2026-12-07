@@ -28,11 +28,11 @@ export const SHOPIFY_DEV_PHASE_4_LESSONS: Lesson[] = [
       {
         heading: 'Monolithic Liquid Themes vs. Headless Custom Storefronts',
         body: `Deciding between Liquid themes and headless architectures is an architectural crossroads:
-• Liquid Monolith (Dawn / OS 2.0):
-  - Pros: Native Theme Editor drag-and-drop, zero server hosting costs, instant compatibility with 10,000+ App Store apps, sub-second edge rendering.
+• Liquid Monolith (Horizon / OS 2.0):
+  - Pros: Native Theme Editor drag-and-drop with modular theme blocks, zero server hosting costs, instant compatibility with 10,000+ App Store apps, sub-second edge rendering.
   - Cons: Bounded by Liquid templating conventions; cannot build complex Single Page App (SPA) interactions.
-• Headless Commerce (Hydrogen / Next.js):
-  - Pros: Unbounded design freedom, sub-100ms client-side page transitions, complex progressive web app (PWA) offline capabilities, custom multi-channel frontends (mobile apps, IoT).
+• Headless Commerce (Hydrogen 2026-10 SDK / React Router / Next.js):
+  - Pros: Unbounded design freedom, sub-100ms client-side page transitions, complex progressive web app (PWA) capabilities, custom multi-channel frontends (mobile apps, IoT).
   - Cons: Substantial maintenance costs ($50k-$200k/year in engineering), loss of native Theme Editor, loss of automatic App Block injection.`,
         callout: {
           type: 'warning',
@@ -58,7 +58,18 @@ export const SHOPIFY_DEV_PHASE_4_LESSONS: Lesson[] = [
 3. Hosting Infrastructure: You are responsible for monitoring uptime, edge routing, SSL certificates, and CI/CD pipelines.`,
         callout: {
           type: 'tip',
-          text: 'Shopify’s native headless stack—Hydrogen hosted on Oxygen—provides built-in subrequest caching and visual editor integrations, mitigating many headless pain points.',
+          text: 'Shopify’s Hydrogen 2026-10 SDK paired with Oxygen edge hosting provides built-in subrequest caching and Storefront API tooling, mitigating many headless infrastructure pain points.',
+        },
+      },
+      {
+        heading: 'Agentic Commerce: Shopify Catalog, Shop MCP & Universal Commerce Protocol (UCP)',
+        body: `Beyond traditional websites and custom headless apps, modern storefronts must also serve AI shopping assistants (ChatGPT, Copilot, Gemini, Perplexity):
+• Shopify Catalog & Shop MCP: Shopify’s hosted Model Context Protocol (MCP) server exposes product search, cart assembly, checkout, and Shop Pay directly to AI agents.
+• Universal Commerce Protocol (UCP): An open standard co-developed with Google that lets agents discover merchants, build localized carts, and complete or hand off checkouts.
+• Merchant Controls: Store owners manage agent-facing store facts and policies in Shopify Admin under Sales channels › Agentic. Clean product taxonomy, structured metafields, and accurate shipping/return policies are now essential for "agent-readiness" whether you run Horizon or headless.`,
+        callout: {
+          type: 'shopify',
+          text: 'Whether you build a Liquid theme or a Hydrogen storefront, your Storefront API data quality directly determines how accurately AI agents discover and recommend your products.',
         },
       },
       {
@@ -112,13 +123,13 @@ query GetProductByHandle($handle: String!) @inContext(country: US, language: EN)
     id: 'dev-m13-l2',
     moduleId: 'dev-module-13',
     slug: 'shopify-hydrogen-framework-remix-react-server-components',
-    title: 'Shopify Hydrogen: React Router v7, Streaming SSR & Cart Provider',
+    title: 'Shopify Hydrogen 2026-10: Framework-Agnostic SDK, Streaming SSR & Cart State',
     estimatedMinutes: 55,
     objectives: [
-      'Initialize a Hydrogen project using `npm create @shopify/hydrogen@latest`',
-      'Master Hydrogen components: `<CartProvider>`, `<Money>`, `<Image>`, and `<Video>`',
+      'Add Hydrogen 2026-10 to a React Router, Next.js, or other SSR project using `npx @shopify/hydrogen@latest setup`',
+      'Use Hydrogen 2026-10 SDK primitives: `createStorefrontClient`, `formatMoney`, `createProductComponents`, and `createCartComponents`',
       'Implement streaming SSR and deferred promise fetching for instant TTFB with non-blocking reviews',
-      'Manage headless cart session state and redirect to Shopify Checkout seamlessly',
+      'Manage headless cart session state via `handleShopifyRoutes` and redirect to Shopify Checkout seamlessly',
     ],
     videoSource: {
       title: 'Shopify Hydrogen Tutorial: Headless Storefront Architecture (React Router & Oxygen)',
@@ -130,43 +141,51 @@ query GetProductByHandle($handle: String!) @inContext(country: US, language: EN)
     },
     sections: [
       {
-        heading: 'Initializing a Shopify Hydrogen Project (React Router v7 & Vite)',
-        body: `Shopify Hydrogen is an opinionated, production-ready React storefront library and framework built on top of React Router v7 (the unified evolution of Remix) and Vite.
-Project Initialization:
-\`npm create @shopify/hydrogen@latest\`
-What the Modern CLI Scaffolds:
-• React Router v7 Architecture: Fast Vite build pipeline, streaming server-side rendering, and automated type generation.
-• Pre-Configured Storefront Client: Authenticated Storefront API client ready to execute queries with Oxygen subrequest caching.
-• Hydrogen Headless UI Primitives: Accessible primitives for media, money, and cart management.`,
+        heading: 'Hydrogen 2026-10: Framework-Agnostic SDK Setup (React Router, Next.js & More)',
+        body: `As of the 2026-10 release (GA Oct 2026), Shopify Hydrogen transitioned from a Remix-only full-stack framework into a **framework-agnostic SDK** that you add to any SSR stack (React Router, Next.js, Nuxt, Astro, SvelteKit, or SolidStart).
+Project Setup:
+\`npx @shopify/hydrogen@latest setup\`
+What the Modern SDK Provides:
+• Framework Flexibility: Use Shopify’s React Router template for Oxygen hosting, Vercel Shop for Next.js, or wire Hydrogen into an existing app.
+• Storefront API Client: \`createStorefrontClient\` + \`createShopifyRequestContext\` for authenticated, cache-aware Storefront API queries.
+• Headless Commerce Primitives: Framework bindings at \`@shopify/hydrogen/react\` (including \`createProductComponents\`, \`createCartComponents\`, and \`ShopifyScripts\` for analytics/consent).`,
         callout: {
           type: 'shopify',
-          text: 'Hydrogen is maintained directly by Shopify’s core storefront engineering team, ensuring immediate compatibility with new platform capabilities.',
+          text: 'Note: Legacy Hydrogen (2026-04 and earlier) exported <Image>, <Money>, <CartForm>, and context.storefront. In Hydrogen 2026-10, use standard <img> (or your framework’s image component), formatMoney(), and createStorefrontClient().',
         },
       },
       {
-        heading: 'Mastering Hydrogen Components: CartProvider, Money, Image, and Video',
-        body: `Hydrogen provides specialized React components optimized for ecommerce Core Web Vitals:
-• \`<Money data={product.price} />\`: Formats currency symbols, decimal places, and exchange rates according to localized market conventions.
-• \`<Image data={product.featuredImage} />\`: Automatically generates responsive \`srcset\`, modern WebP/AVIF renditions, and layout-shift aspect-ratio constraints.
-• \`<CartProvider>\`: Context provider managing client-side cart state, line item updates, and optimistic UI feedback.`,
-        code: `// Production Hydrogen Product Card Component (React / TypeScript)
-import { Image, Money } from '@shopify/hydrogen';
+        heading: 'Rendering Products & Formatting Prices with Hydrogen 2026-10',
+        body: `In Hydrogen 2026-10, you pair standard semantic HTML/framework image optimization with Hydrogen’s currency and product utilities:
+• \`formatMoney(price, { locale })\`: Formats currency symbols, decimal places, and localized conventions from Storefront API \`MoneyV2\` objects without manual string concatenation.
+• \`<img>\` with \`srcSet\` & \`sizes\`: Render responsive product imagery directly from Shopify CDN URLs with explicit \`width\`/\`height\` to prevent layout shift (CLS).
+• \`createProductComponents\` & \`createCartComponents\`: Imported from \`@shopify/hydrogen/react\` to generate typed \`ProductProvider\`, \`useProductForm\`, \`CartProvider\`, and \`useCart\` hooks.`,
+        code: `// Hydrogen 2026-10 Product Card Component (React / TypeScript)
+import { formatMoney } from '@shopify/hydrogen';
 import { Link } from 'react-router';
 
 export function ProductCard({ product }: { product: any }) {
   const firstVariant = product.variants.nodes[0];
+  const image = product.featuredImage;
 
   return (
     <div className="product-card">
       <Link to={\`/products/\${product.handle}\`}>
-        <Image
-          data={product.featuredImage}
-          sizes="(min-width: 45em) 20vw, 50vw"
-          loading="lazy"
-          className="product-card__image"
-        />
+        {image && (
+          <img
+            src={image.url}
+            alt={image.altText || product.title}
+            width={image.width}
+            height={image.height}
+            sizes="(min-width: 45em) 20vw, 50vw"
+            loading="lazy"
+            className="product-card__image"
+          />
+        )}
         <h3 className="product-card__title">{product.title}</h3>
-        <Money data={firstVariant.price} className="product-card__price" />
+        <span className="product-card__price">
+          {formatMoney(firstVariant.price, { locale: 'en-US' }).toString()}
+        </span>
       </Link>
     </div>
   );
@@ -176,10 +195,10 @@ export function ProductCard({ product }: { product: any }) {
       {
         heading: 'Streaming SSR and Deferred Data Fetching for Instant TTFB',
         body: `In headless ecommerce, slow third-party API calls (e.g. fetching reviews from Yotpo or recommendations from Rebuy) often delay initial page rendering.
-React Router & Hydrogen Streaming:
-1. Critical Above-the-Fold Data: Product title, hero image, and price are awaited synchronously in the \`loader\`. The server immediately streams the initial HTML shell (sub-100ms TTFB).
+React Router & Streaming SSR:
+1. Critical Above-the-Fold Data: Product title, hero image, and price are awaited synchronously in the route \`loader\`. The server immediately streams the initial HTML shell (sub-100ms TTFB).
 2. Non-Critical Below-the-Fold Data: Reviews and recommendations are returned as unawaited promises in the loader response.
-3. Client Rendering: The browser renders the buy box instantly, and streams in the reviews dynamically as the background promise resolves wrapped in \`<Suspense>\`!`,
+3. Client Rendering: The browser renders the buy box instantly, and streams in the reviews dynamically as the background promise resolves wrapped in React \`<Suspense>\` and \`<Await>\`!`,
         callout: {
           type: 'tip',
           text: 'Deferred streaming guarantees that a sluggish third-party review API will never block initial page load or hurt your Google Core Web Vitals.',
@@ -187,12 +206,11 @@ React Router & Hydrogen Streaming:
       },
       {
         heading: 'Managing Headless Cart State and Seamless Checkout Handoff',
-        body: `The Headless Checkout Flow:
-1. Client actions mutate cart state via \`/cart\` Remix route.
-2. The route calls Storefront API \`cartLinesAdd\` or \`cartLinesUpdate\`.
-3. Shopify's server returns updated cart totals and an encrypted \`checkoutUrl\`.
-4. When the customer clicks "Proceed to Checkout", the browser navigates to \`cart.checkoutUrl\`.
-5. The customer completes payment on Shopify’s rock-solid checkout, and is redirected back to the headless Thank You page upon completion!`,
+        body: `The Headless Checkout Flow in Hydrogen 2026-10:
+1. Built-in Route Handlers: \`handleShopifyRoutes\` exposes standard endpoints such as \`/api/cart\` in your app.
+2. Client Cart Forms: \`useCartForm\` from \`createCartComponents\` submits optimistic line-item additions and updates.
+3. Checkout URL: Shopify’s server returns updated cart totals and an encrypted \`checkoutUrl\`.
+4. Checkout Handoff: When the customer clicks "Proceed to Checkout", the browser navigates to \`cart.checkoutUrl\`, handing off the session to Shopify’s PCI-compliant checkout.`,
         callout: {
           type: 'shopify',
           text: 'The cart token persists across the headless domain and Shopify checkout domain, ensuring zero loss of line items or customer contact details.',
@@ -200,16 +218,16 @@ React Router & Hydrogen Streaming:
       }
     ],
     mistakes: [
-      'Blocking initial page load with non-critical queries (like reviews) instead of using Remix `defer` and streaming.',
-      'Not using Hydrogen’s optimized `<Image>` component, losing automatic WebP/AVIF format optimization and responsive srcset generation.',
+      'Blocking initial page load with non-critical queries (like reviews) instead of returning unawaited promises and streaming with `<Suspense>`.',
+      'Mixing legacy Hydrogen (2026-04) exports like `<Image>` or `<Money>` from `@shopify/hydrogen` into a Hydrogen 2026-10 project.',
     ],
     checklist: [
-      'Scaffolded a Hydrogen project with the CLI.',
-      'Implemented deferred data loading with Remix `Await` and `Suspense`.',
-      'Connected the headless cart provider and verified checkout redirect.',
+      'Added Hydrogen 2026-10 using `npx @shopify/hydrogen@latest setup`.',
+      'Implemented deferred data loading with `<Await>` and `<Suspense>`.',
+      'Connected `handleShopifyRoutes` and `createCartComponents` and verified checkout redirect.',
     ],
     furtherReading: [
-      { title: 'Hydrogen Documentation', url: 'https://shopify.dev/docs/custom-storefronts/hydrogen' },
+      { title: 'Hydrogen 2026-10 Documentation', url: 'https://shopify.dev/docs/storefronts/hydrogen' },
     ],
   },
   {
@@ -220,7 +238,7 @@ React Router & Hydrogen Streaming:
     estimatedMinutes: 45,
     objectives: [
       'Deploy Hydrogen storefronts to Shopify Oxygen global edge hosting directly via Git',
-      'Configure subrequest caching strategies: `CacheShort`, `CacheLong`, and `stale-while-revalidate`',
+      'Configure subrequest caching strategies: `Cache.short()`, `Cache.long()`, `Cache.none()`, and `staleWhileRevalidate`',
       'Set up preview environments and manage environment variables across staging and production',
       'Monitor edge health, server logs, and Web Vitals analytics inside the Shopify Admin',
     ],
@@ -246,38 +264,59 @@ Key Advantages:
         },
       },
       {
-        heading: 'Subrequest Caching Strategies: CacheShort, CacheLong & Stale-While-Revalidate',
-        body: `Hydrogen features an intelligent subrequest caching engine:
-• \`CacheShort\`: Caches data for 1 second, serving stale data for up to 1 day while revalidating in the background (\`stale-while-revalidate\`). Ideal for inventory and prices.
-• \`CacheLong\`: Caches for 1 hour, serving stale for up to 1 week. Ideal for static collections, navigation menus, and blog articles.
-• Purging via Webhooks: When a product is updated in the Admin, Shopify automatically invalidates corresponding Oxygen edge cache keys!`,
-        code: `// Remix Loader with Oxygen Subrequest Caching Strategy
-import { type LoaderFunctionArgs } from '@remix-run/node';
+        heading: 'Subrequest Caching Strategies: Cache.short(), Cache.long() & Stale-While-Revalidate',
+        body: `Hydrogen 2026-10 features an explicit subrequest caching engine powered by the Web Cache API (\`caches.open('hydrogen')\`):
+• \`Cache.short()\`: Caches data for 1 second, serving stale data for 9 seconds while revalidating in the background (\`staleWhileRevalidate\`). Ideal for inventory and prices (and accepts overrides like \`Cache.short({ maxAge: 60 })\`).
+• \`Cache.long()\`: Caches for 1 hour, serving stale for 23 hours. Ideal for collections, navigation menus, and pages.
+• \`Cache.none()\`: Explicitly opts a query out of caching (e.g., customer-specific or cart queries).`,
+        code: `// Hydrogen 2026-10 Storefront Client with Oxygen Subrequest Caching
+import {
+  Cache,
+  createShopifyRequestContext,
+  createStorefrontClient,
+  gql,
+} from '@shopify/hydrogen';
 
-export async function loader({ context, params }: LoaderFunctionArgs) {
-  const { storefront } = context;
-
-  const { product } = await storefront.query(PRODUCT_QUERY, {
-    variables: { handle: params.handle },
-    // Cache at edge for 1 minute; serve stale for 1 day while revalidating in background
-    cache: storefront.CacheShort()
-  });
-
-  if (!product) {
-    throw new Response('Product not found', { status: 404 });
-  }
-
-  return { product };
-}
-
-const PRODUCT_QUERY = \`#graphql
+const PRODUCT_QUERY = gql(\`#graphql
   query ProductDetails($handle: String!) {
     product(handle: $handle) {
       id
       title
     }
   }
-\`;`,
+\`);
+
+export async function getProduct(
+  request: Request,
+  handle: string,
+  waitUntil: (promise: Promise<unknown>) => void,
+) {
+  const storefront = createStorefrontClient({
+    type: 'private',
+    requestContext: createShopifyRequestContext({
+      request,
+      i18n: { country: 'US', language: 'EN' },
+      buyerIp: request.headers.get('oxygen-buyer-ip') ?? '',
+    }),
+    config: {
+      storeDomain: process.env.PUBLIC_STORE_DOMAIN!,
+      privateStorefrontToken: process.env.PRIVATE_STOREFRONT_API_TOKEN!,
+      cache: await caches.open('hydrogen'),
+      waitUntil,
+    },
+  });
+
+  const { data, errors } = await storefront.graphql(PRODUCT_QUERY, {
+    variables: { handle },
+    cache: Cache.short(),
+  });
+
+  if (errors?.length || !data?.product) {
+    throw new Response('Product not found', { status: 404 });
+  }
+
+  return data.product;
+}`,
         language: 'javascript',
       },
       {
@@ -314,7 +353,7 @@ const PRODUCT_QUERY = \`#graphql
       'Verified zero-downtime automated deployment on merge.',
     ],
     furtherReading: [
-      { title: 'Oxygen Hosting Guide', url: 'https://shopify.dev/docs/custom-storefronts/oxygen' },
+      { title: 'Oxygen Hosting Guide', url: 'https://shopify.dev/docs/storefronts/hydrogen/deploy/oxygen' },
     ],
   },
 
@@ -371,7 +410,7 @@ Require managers to approve purchase orders before orders are submitted to fulfi
       {
         heading: 'Blended Stores (B2C + B2B) vs. Dedicated Wholesale Stores',
         body: `Architecting wholesale deployment:
-• Blended Store: A single storefront serving everyday retail consumers (B2C) and logged-in wholesale buyers (B2B). When a wholesale buyer logs in via New Customer Accounts, the store dynamically transforms: wholesale catalogs, volume pricing tiers, and Net 30 terms activate automatically.
+• Blended Store: A single storefront serving everyday retail consumers (B2C) and logged-in wholesale buyers (B2B). When a wholesale buyer logs in via Shopify Customer Accounts (passwordless / Sign in with Shop), the store dynamically transforms: wholesale catalogs, volume pricing tiers, and Net 30 terms activate automatically.
 • Dedicated Wholesale Store: A completely separate Shopify store dedicated exclusively to B2B operations with a private password gate. Ideal for brands with completely divergent catalogs and complex ERP integrations.`,
         callout: {
           type: 'note',
@@ -401,7 +440,7 @@ Require managers to approve purchase orders before orders are submitted to fulfi
     ],
     mistakes: [
       'Using customer tags (e.g. "wholesale") on Shopify Plus instead of native B2B Companies and Catalogs.',
-      'Forgetting that B2B requires New Customer Accounts to authenticate wholesale buyers.',
+      'Forgetting that B2B requires modern Customer Accounts (legacy customer accounts were deprecated in Feb 2026 and are unavailable to new stores) to authenticate wholesale buyers.',
     ],
     checklist: [
       'Created a B2B Company with two separate Locations.',
@@ -453,7 +492,7 @@ Require managers to approve purchase orders before orders are submitted to fulfi
   - 1–9 units: $45.00 each
   - 10–49 units: $38.00 each
   - 50+ units: $30.00 each
-• Theme Integration: Dawn and modern OS 2.0 themes include built-in Liquid blocks that render a native "Volume Pricing" table on the PDP, showing wholesale buyers their potential savings!`,
+• Theme Integration: Horizon and modern OS 2.0 themes include built-in Liquid blocks that render a native "Volume Pricing" table on the PDP, showing wholesale buyers their potential savings!`,
         callout: {
           type: 'tip',
           text: 'Volume pricing tables update automatically in real-time as the buyer changes the quantity selector input on the PDP.',
@@ -461,7 +500,7 @@ Require managers to approve purchase orders before orders are submitted to fulfi
       },
       {
         heading: 'Quantity Rules: Minimums (MOQ), Maximums, and Case Multipliers',
-        body: `Enforcing manufacturing and warehouse packaging packaging constraints:
+        body: `Enforcing manufacturing and warehouse packaging constraints:
 • Minimum Order Quantity (MOQ): Require wholesale buyers to purchase at least 24 units of an item.
 • Maximum Order Quantity: Prevent single buyers from exhausting entire warehouse allocations.
 • Quantity Increments (Case Packs): Enforce that products must be ordered in exact packaging multiples (e.g. cases of 12 or pallets of 144). The quantity selector automatically steps in increments of 12!`,
@@ -893,8 +932,8 @@ Merchants configure location routing rules (e.g., fulfill orders from the neares
       },
       {
         heading: 'Mastering the Inventory Levels API: Adjustments vs. Absolute Quantities',
-        body: `Updating inventory in GraphQL:
-• \`inventorySetOnHandQuantities\`: Sets the absolute, exact stock level at a specific location (used for periodic full physical inventory counts).
+        body: `Updating inventory in GraphQL (Admin API 2026-10):
+• \`inventorySetQuantities\`: Sets the absolute, exact \`available\` or \`on_hand\` stock level at a specific location (used for periodic full physical inventory counts). Since 2026-04, it requires an idempotency key via the \`@idempotent\` directive and recommends passing \`changeFromQuantity\` to guard against concurrent writes.
 • \`inventoryAdjustQuantities\`: Increments or decrements inventory by a relative delta (e.g. \`+50\` received units or \`-2\` damaged items).
 The Race Condition Rule:
 Always use \`inventoryAdjustQuantities\` for real-time inventory updates! If two ERP systems write absolute values simultaneously, one will overwrite the other. Delta adjustments apply sequentially without data loss.`,
@@ -935,7 +974,7 @@ mutation AdjustInventoryDelta($input: InventoryAdjustQuantitiesInput!) {
       {
         heading: 'Custom Fulfillment Services & Tracking Carrier URLs',
         body: `When an order is dispatched:
-• Fulfillment Creation: Execute \`fulfillmentCreateV2\` to mark line items as fulfilled.
+• Fulfillment Creation: Execute \`fulfillmentCreate\` (\`fulfillmentCreateV2\` is deprecated) to mark line items as fulfilled.
 • Tracking Metadata: Pass carrier name (\`FedEx\`, \`UPS\`, \`DHL\`), tracking number, and tracking URL.
 • Customer Notification: Passing \`notifyCustomer: true\` triggers Shopify’s automated shipping confirmation email containing live tracking links.`,
         callout: {
@@ -1010,7 +1049,7 @@ The Enterprise Pipeline:
       {
         heading: 'Enforcing Automated Theme Check Linting on Pull Requests',
         body: `Automating code quality gates in GitHub Actions:
-• The Action installs Shopify CLI and executes \`shopify theme check --fail-level error\`.
+• The Action installs Shopify CLI (\`npm install -g @shopify/cli@latest\` — theme commands are built in, and password-protected stores require CLI ≥ 3.84.0) and executes \`shopify theme check --fail-level error\`.
 • If any syntax error, deprecated Liquid tag, or missing translation key is detected, the workflow fails immediately, blocking the pull request from being merged.
 • This guarantees that junior developers or agencies cannot accidentally ship broken Liquid to production.`,
         code: `# .github/workflows/theme-check.yml
@@ -1030,7 +1069,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install Shopify CLI
         run: npm install -g @shopify/cli@latest
@@ -1162,7 +1201,7 @@ test.describe('E-Commerce Purchasing Pipeline', () => {
 4. Promotional Discount Codes: Verify applying a discount code recalculates cart totals accurately.`,
         callout: {
           type: 'warning',
-          text: 'Always run your Playwright test suite against mobile viewport emulators (iPhone 14 / Pixel 7) where 70%+ of customer transactions occur.',
+          text: 'Always run your Playwright test suite against mobile viewport emulators (e.g., iPhone 16 / Pixel 9) where 70%+ of customer transactions occur.',
         },
       },
       {
@@ -1243,11 +1282,11 @@ Top Launch Categories:
         },
       },
       {
-        heading: 'BFCM Peak Load Preparation: Script Pruning & Concurrency Safeguards',
+        heading: 'BFCM Peak Load Preparation: Script Pruning, Pixel Migration & Rollouts',
         body: `Preparing for Black Friday / Cyber Monday traffic surges:
-• App Pruning: Audit and uninstall inactive apps. Delete residual orphaned \`<script>\` tags from \`theme.liquid\`.
-• Flash Sale Defenses: For limited-edition drops, disable dynamic cart drawer cross-sells to streamline checkout velocity.
-• Support Escalation: Ensure customer service live chat widgets do not auto-open and block mobile checkout CTAs.`,
+• App Pruning & Legacy Script Removal: Audit and uninstall inactive apps. Delete residual orphaned \`<script>\` tags from \`theme.liquid\`. Remember that the legacy **ScriptTag API** stopped accepting new creations on Oct 1, 2026 (with storefront injection ending Mar 1, 2027) and **Additional scripts** on non-Plus Thank-you/Order-status pages sunset on Aug 26, 2026—verify all tracking and post-purchase logic uses **Web Pixels** and **Checkout / Customer Account UI Extensions**.
+• Safe Launches with Shopify Rollouts: Use native **Shopify Rollouts** to schedule theme, discount, catalog, and checkout changes cleanly—with server-side, flicker-free A/B experiments and instant rollback if needed.
+• Flash Sale Defenses: For limited-edition drops, disable heavy dynamic cart drawer cross-sells and ensure live chat widgets do not auto-open over mobile checkout CTAs.`,
         callout: {
           type: 'shopify',
           text: 'Shopify’s core infrastructure scales automatically during BFCM, handling millions of requests per minute. Your responsibility as a developer is ensuring your theme and custom apps don’t introduce client-side bottlenecks.',
@@ -1258,21 +1297,21 @@ Top Launch Categories:
         body: `Congratulations on completing the 16-Week Modern Shopify Developer Track!
 Your Final Capstone Challenge:
 Synthesize every architectural layer you have mastered over the past 16 weeks into a production-grade enterprise theme and app ecosystem:
-1. High-Performance OS 2.0 Theme (Dawn base) scoring 95+ on Lighthouse Mobile.
+1. High-Performance OS 2.0 Theme (Horizon base with modular theme blocks) scoring 95+ on Lighthouse Mobile.
 2. Custom Web Components for Cart Drawer and Live Predictive Search.
 3. Relational Metaobjects with dedicated Web Pages for brand ambassadors.
-4. Native Checkout UI Extension injecting an interactive pre-purchase upsell.
+4. Native Checkout UI Extension (Preact + Polaris web components) injecting an interactive pre-purchase upsell.
 5. Shopify Function (WebAssembly) enforcing automated tiered volume discounts.
-6. Embedded Remix App monitoring live inventory across multi-location warehouses.
+6. Embedded React Router App (\`@shopify/shopify-app-react-router\`) with expiring offline tokens monitoring live inventory across multi-location warehouses.
 7. Automated CI/CD GitHub Actions pipeline with Playwright end-to-end test gates.
 Deploy this build to your Partner Portfolio to showcase true enterprise mastery!`,
         code: `# Enterprise Capstone Architecture Verification Manifest
 echo "=== Shopify Developer Capstone Validation ==="
-echo "✓ Theme Engine: OS 2.0 JSON Templates + Section Groups"
+echo "✓ Theme Engine: Horizon Theme Blocks + JSON Templates"
 echo "✓ Front-End: Native Web Components (<35KB total JS)"
-echo "✓ Data Extensibility: Metafields 2.0 + Relational Metaobjects"
-echo "✓ Checkout Extensibility: UI Extensions (Preact) + Functions (Wasm)"
-echo "✓ Full-Stack App: Remix + Prisma + App Bridge 4.0 + GraphQL Admin"
+echo "✓ Data Extensibility: Metafields + Relational Metaobjects"
+echo "✓ Checkout Extensibility: UI Extensions (Preact + Polaris Web Components) + Functions (Wasm)"
+echo "✓ Full-Stack App: React Router + Prisma + App Bridge (CDN) + GraphQL Admin (2026-10)"
 echo "✓ Event Infrastructure: Webhooks + HMAC SHA-256 + Redis Idempotency"
 echo "✓ DevOps: GitHub Actions CI/CD + Playwright Automated E2E Testing"
 echo "=============================================="

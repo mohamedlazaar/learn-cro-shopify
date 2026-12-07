@@ -217,7 +217,7 @@ Requirements:
   ]
 }
 {% endschema %}`,
-    explanation: 'Strongly-typed schema settings empower merchants to customize messaging and branding from Shopify Admin without touching code or risking theme breakage.',
+    explanation: 'Strongly-typed schema settings empower merchants to customize messaging and branding from Shopify Admin without touching code. In modern Horizon-based themes (2025+), sections also compose modular theme blocks (/blocks/*.liquid) via {% content_for "blocks" %}.',
   },
 
   // Lesson: Checkout Extensibility
@@ -233,9 +233,9 @@ Requirements:
     datasetDescription: 'Shopify Checkout UI Extensions Target Specifications.',
     dataset: {
       extensionObjective: 'Display a $5 shipping insurance checkbox upsell inside the order summary section of the single-page checkout.',
-      architecture: 'Shopify Checkout Extensibility Web Worker Target',
+      architecture: 'Shopify Checkout UI Extensions (API 2026-10, Preact + Polaris Web Components)',
     },
-    prompt: `You are building a custom $5 shipping warranty upsell extension in modern Checkout Extensibility. Which extension target must you hook into so the widget renders directly inside the order summary right below the line items?`,
+    prompt: `You are building a custom $5 shipping warranty upsell extension in modern Checkout Extensibility (replacing the retired checkout.liquid and Additional Scripts). Which extension target must you hook into so merchants can place the widget anywhere in the checkout editor, including inside the order summary below the line items?`,
     options: [
       'purchase.checkout.block.render',
       'purchase.thank-you.cart-line-item.render-after',
@@ -243,7 +243,81 @@ Requirements:
       'storefront.cart.popup.inject',
     ],
     correctIndex: 0,
-    explanation: '"purchase.checkout.block.render" is the official target that allows merchants to drag and position your custom app block anywhere within the checkout editor (such as below the line items in the order summary).',
+    explanation: '"purchase.checkout.block.render" is the official target that allows merchants to drag and position your custom app block in the unified checkout and accounts editor (such as below the line items in the order summary). Since API 2025-10, extensions are built with Preact + Polaris web components (@shopify/ui-extensions/preact) rather than the legacy React hooks API.',
+  },
+
+  // Lesson: Shopify Functions Architecture
+  'shopify-functions-architecture-wasm-replacing-ruby-scripts': {
+    id: 'lex-shopify-functions-architecture-wasm-replacing-ruby-scripts',
+    moduleId: 'dev-module-6',
+    lessonSlug: 'shopify-functions-architecture-wasm-replacing-ruby-scripts',
+    slug: 'shopify-functions-architecture-wasm-replacing-ruby-scripts',
+    title: 'Self-Contained Architecture: Unified Discount Function API (2026-10)',
+    type: 'multiple-choice',
+    difficulty: 'medium',
+    xp: 30,
+    datasetDescription: 'Shopify Functions API 2026-10 Specification (replacing retired Shopify Scripts).',
+    dataset: {
+      requirement: 'Apply a 15% order discount and free shipping in a single Shopify Function when cart subtotal exceeds $150.',
+      scriptStatus: 'Shopify Scripts stopped executing on June 30, 2026',
+    },
+    prompt: `Shopify Scripts stopped executing on June 30, 2026. You are migrating a legacy Ruby Script to a modern Shopify Function (API 2026-10) that evaluates cart lines and generates product/order discounts. Which unified Discount Function target handles cart line and order discount generation?`,
+    options: [
+      'cart.lines.discounts.generate.run',
+      'purchase.product-discount.run',
+      'checkout.scripts.ruby.execute',
+      'admin.discounts.calculate.run',
+    ],
+    correctIndex: 0,
+    explanation: 'The Unified Discount Function API uses "cart.lines.discounts.generate.run" (for product and order discount classes) and "cart.delivery-options.discounts.generate.run" (for shipping discounts). Rust is recommended for performance so complex logic stays well within instruction limits.',
+  },
+
+  // Lesson: Building Checkout UI Extensions
+  'building-checkout-ui-extensions-targets-components': {
+    id: 'lex-building-checkout-ui-extensions-targets-components',
+    moduleId: 'dev-module-6',
+    lessonSlug: 'building-checkout-ui-extensions-targets-components',
+    slug: 'building-checkout-ui-extensions-targets-components',
+    title: 'Self-Contained Real Code: Preact + Polaris Web Components Checkout Banner',
+    type: 'code',
+    difficulty: 'medium',
+    xp: 30,
+    datasetDescription: 'Checkout UI Extension API 2026-10 (Preact + Polaris Web Components).',
+    dataset: {
+      apiVersion: '2026-10',
+      target: 'purchase.checkout.block.render',
+      entryPackage: '@shopify/ui-extensions/preact',
+    },
+    prompt: `Migrate this legacy React Checkout UI extension pattern to the modern 2026-10 Preact + Polaris web components syntax:
+1. Import '@shopify/ui-extensions/preact' and {render} from 'preact'.
+2. Export default async function rendering <Extension /> to document.body.
+3. Render an <s-banner heading="Free Express Shipping"> containing an <s-text> reassurance message.`,
+    starterCode: `// Migrate to 2026-10 Preact + Polaris web components
+import '@shopify/ui-extensions/preact';
+import {render} from 'preact';
+
+export default async () => {
+  // Render Extension to document.body
+};
+
+function Extension() {
+  return null;
+}`,
+    solution: `import '@shopify/ui-extensions/preact';
+import {render} from 'preact';
+
+export default async () => {
+  render(<Extension />, document.body);
+};
+
+function Extension() {
+  return (
+    <s-banner heading="Free Express Shipping" tone="info">
+      <s-text>Orders placed before 2 PM ship the same business day.</s-text>
+    </s-banner>
+  );
+}`,
+    explanation: 'Since API 2025-10, Shopify UI extensions use Preact and Polaris web components (<s-banner>, <s-text>, <s-button>) with the global shopify object. The older @shopify/ui-extensions-react reactExtension() and hooks API is legacy.',
   },
 };
 
@@ -262,7 +336,22 @@ export function getLessonDirectExercise(lesson: Lesson, module: Module): Exercis
   const titleLower = lesson.title.toLowerCase();
 
   // If it's a code / Liquid / developer lesson
-  if (titleLower.includes('liquid') || titleLower.includes('api') || titleLower.includes('function') || titleLower.includes('webhook') || titleLower.includes('extension') || titleLower.includes('theme')) {
+  if (
+    titleLower.includes('liquid') ||
+    titleLower.includes('api') ||
+    titleLower.includes('function') ||
+    titleLower.includes('webhook') ||
+    titleLower.includes('extension') ||
+    titleLower.includes('theme') ||
+    titleLower.includes('graphql') ||
+    titleLower.includes('app') ||
+    titleLower.includes('hydrogen') ||
+    titleLower.includes('pixel') ||
+    titleLower.includes('block') ||
+    titleLower.includes('schema') ||
+    titleLower.includes('checkout') ||
+    titleLower.includes('account')
+  ) {
     return {
       id: `lex-auto-${lesson.id}`,
       moduleId: module.id,
@@ -272,7 +361,7 @@ export function getLessonDirectExercise(lesson: Lesson, module: Module): Exercis
       type: 'code',
       difficulty: 'medium',
       xp: 25,
-      datasetDescription: `Simulated environment data for ${lesson.title} on Shopify OS 2.0.`,
+      datasetDescription: `Simulated environment data for ${lesson.title} on a modern Shopify storefront (Horizon / Online Store 2.0).`,
       dataset: {
         storeContext: 'Shopify Dev Sandbox',
         lessonTopic: lesson.title,

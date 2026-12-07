@@ -12,7 +12,7 @@ export const SHOPIFY_DEV_EXERCISES: Exercise[] = [
     type: 'code',
     difficulty: 'easy',
     xp: 25,
-    prompt: `You are building a custom enterprise theme based on Dawn. Author a valid JSON array block for 'config/settings_schema.json' containing a section named "Storefront Typography & Buttons" with:
+    prompt: `You are building a custom enterprise theme based on Horizon. Author a valid JSON array block for 'config/settings_schema.json' containing a section named "Storefront Typography & Buttons" with:
 1. A color setting with id "button_bg_color", label "Primary Button Color", and default "#4f46e5".
 2. A range setting with id "button_radius", min 0, max 30, step 2, unit "px", label "Button Corner Radius", and default 6.`,
     starterCode: `[
@@ -327,19 +327,19 @@ Write the Liquid code to safely check if the artisan exists, render an <h3> with
     id: 'ex-dev-m6-mcq',
     moduleId: 'dev-module-6',
     slug: 'new-customer-accounts-otp-quiz',
-    title: 'Account Architecture: Migrating to New Customer Accounts',
+    title: 'Account Architecture: Migrating to Customer Accounts',
     type: 'multiple-choice',
     difficulty: 'easy',
     xp: 15,
-    prompt: 'What happens to legacy `customers/login.liquid` and `customers/account.liquid` theme files when a merchant switches to New Customer Accounts?',
+    prompt: 'What happens to legacy `customers/login.liquid` and `customers/account.liquid` theme files when a merchant uses Shopify’s modern customer accounts (with legacy customer accounts deprecated in February 2026)?',
     options: [
       'They are compiled to WebAssembly.',
-      'They are bypassed entirely because New Customer Accounts use Shopify-hosted passwordless authentication and UI Extensions instead of Liquid templates.',
+      'They are bypassed entirely because customer accounts use Shopify-hosted passwordless authentication (such as the `shopify-account` component) and Customer Account UI Extensions instead of Liquid templates.',
       'They must be rewritten in React.',
       'They are automatically translated into Arabic.',
     ],
     correctIndex: 1,
-    explanation: 'New Customer Accounts do not execute theme customer Liquid templates; the entire authentication and portal experience runs on Shopify edge infrastructure extended with UI Extensions.',
+    explanation: 'Modern customer accounts (legacy accounts were deprecated in February 2026 and are unavailable to new stores) do not execute theme customer Liquid templates; the entire authentication and portal experience runs on Shopify edge infrastructure extended with Customer Account UI Extensions.',
   },
 
   // =========================================================================
@@ -349,22 +349,49 @@ Write the Liquid code to safely check if the artisan exists, render an <h3> with
     id: 'ex-dev-m7-code',
     moduleId: 'dev-module-7',
     slug: 'checkout-ui-extension-blocking-validation',
-    title: 'Code Challenge: Implement Checkout Blocking Validation in React',
+    title: 'Code Challenge: Implement Checkout Blocking Validation in Preact',
     type: 'code',
     difficulty: 'hard',
     xp: 35,
-    prompt: `Write a Checkout UI Extension hook using '@shopify/ui-extensions-react/checkout' that:
+    prompt: `Write a Checkout UI Extension using '@shopify/ui-extensions/checkout/preact' (the Preact + Polaris web components standard since API 2025-10, replacing legacy '@shopify/ui-extensions-react/checkout') that:
 1. Uses 'useBuyerJourneyIntercept' to intercept progression to the payment step.
-2. Checks if a checkbox state 'ageConfirmed' is false.
+2. Checks if the checkbox state 'ageConfirmed' is false.
 3. If false, blocks checkout progression with an error message: "You must confirm you are at least 21 years old to purchase age-restricted items."`,
-    starterCode: `import { useBuyerJourneyIntercept } from '@shopify/ui-extensions-react/checkout';
+    starterCode: `import '@shopify/ui-extensions/preact';
+import { render } from 'preact';
+import { useState } from 'preact/hooks';
+import { useBuyerJourneyIntercept } from '@shopify/ui-extensions/checkout/preact';
 
-export function useAgeGateValidation(ageConfirmed: boolean) {
+export default async () => {
+  render(<Extension />, document.body);
+};
+
+function Extension() {
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+
   // Implement buyer journey intercept
-}`,
-    solution: `import { useBuyerJourneyIntercept } from '@shopify/ui-extensions-react/checkout';
 
-export function useAgeGateValidation(ageConfirmed: boolean) {
+  return (
+    <s-checkbox
+      checked={ageConfirmed}
+      onChange={() => setAgeConfirmed((prev) => !prev)}
+    >
+      I confirm I am at least 21 years old.
+    </s-checkbox>
+  );
+}`,
+    solution: `import '@shopify/ui-extensions/preact';
+import { render } from 'preact';
+import { useState } from 'preact/hooks';
+import { useBuyerJourneyIntercept } from '@shopify/ui-extensions/checkout/preact';
+
+export default async () => {
+  render(<Extension />, document.body);
+};
+
+function Extension() {
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
+
   useBuyerJourneyIntercept(({ canBlockProgress }) => {
     if (canBlockProgress && !ageConfirmed) {
       return {
@@ -379,8 +406,17 @@ export function useAgeGateValidation(ageConfirmed: boolean) {
     }
     return { behavior: 'allow' };
   });
+
+  return (
+    <s-checkbox
+      checked={ageConfirmed}
+      onChange={() => setAgeConfirmed((prev) => !prev)}
+    >
+      I confirm I am at least 21 years old.
+    </s-checkbox>
+  );
 }`,
-    explanation: 'useBuyerJourneyIntercept allows Checkout UI Extensions to perform client-side blocking validation before the customer can proceed to the next checkout step.',
+    explanation: 'Since API 2025-10, Checkout UI Extensions use Preact and Polaris web components (<s-checkbox>, <s-banner>, etc.) instead of legacy React bindings. useBuyerJourneyIntercept performs client-side blocking validation before the customer can proceed to the next checkout step.',
   },
   {
     id: 'ex-dev-m7-mcq',
@@ -412,15 +448,15 @@ export function useAgeGateValidation(ageConfirmed: boolean) {
     type: 'code',
     difficulty: 'hard',
     xp: 35,
-    prompt: `Author the 'run.graphql' input query for a Product Discount Function that retrieves:
+    prompt: `Author the 'cart_lines_discounts_generate_run.graphql' input query for the unified Discount Function API ('cart.lines.discounts.generate.run') that retrieves:
 1. Each cart line's 'id' and 'quantity'.
 2. The merchandise variant 'id' and its parent product's 'hasAnyTag' checking for tag "bulk-discount".`,
-    starterCode: `query RunInput {
+    starterCode: `query Input {
   cart {
     // Fill in required cart line properties
   }
 }`,
-    solution: `query RunInput {
+    solution: `query Input {
   cart {
     lines {
       id
@@ -437,7 +473,7 @@ export function useAgeGateValidation(ageConfirmed: boolean) {
     }
   }
 }`,
-    explanation: 'Shopify Functions require a pure GraphQL input query in run.graphql. The engine executes this query on Shopify servers and passes the resulting JSON into the Wasm function.',
+    explanation: 'The unified Discount Function API requires a pure GraphQL input query (e.g. cart_lines_discounts_generate_run.graphql). Shopify executes this query on its servers and passes the resulting JSON into the WebAssembly function.',
   },
   {
     id: 'ex-dev-m8-mcq',
@@ -459,27 +495,27 @@ export function useAgeGateValidation(ageConfirmed: boolean) {
   },
 
   // =========================================================================
-  // Module dev-9: Full-Stack App Architecture & Remix
+  // Module dev-9: Full-Stack App Architecture & React Router
   // =========================================================================
   {
     id: 'ex-dev-m9-code',
     moduleId: 'dev-module-9',
     slug: 'remix-shopify-admin-graphql-loader',
-    title: 'Code Challenge: Server-Side Remix Loader with Admin GraphQL',
+    title: 'Code Challenge: Server-Side React Router Loader with Admin GraphQL',
     type: 'code',
     difficulty: 'hard',
     xp: 35,
-    prompt: `Write a Remix route loader function 'loader({ request })' in TypeScript using '@shopify/shopify-app-remix' that:
+    prompt: `Write a React Router route loader function 'loader({ request })' in TypeScript using '@shopify/shopify-app-react-router' (replacing legacy '@shopify/shopify-app-remix') that:
 1. Authenticates the request using 'await authenticate.admin(request)'.
 2. Executes an Admin GraphQL query requesting the shop's 'name' and 'myshopifyDomain'.
-3. Returns a json response containing the shop data.`,
-    starterCode: `import { json, type LoaderFunctionArgs } from '@remix-run/node';
+3. Returns an object containing the shop data.`,
+    starterCode: `import type { LoaderFunctionArgs } from 'react-router';
 import { authenticate } from '../shopify.server';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   // Implement authenticated GraphQL query
 };`,
-    solution: `import { json, type LoaderFunctionArgs } from '@remix-run/node';
+    solution: `import type { LoaderFunctionArgs } from 'react-router';
 import { authenticate } from '../shopify.server';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -495,9 +531,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   \`);
 
   const { data } = await response.json();
-  return json({ shop: data.shop });
+  return { shop: data.shop };
 };`,
-    explanation: 'The authenticate.admin helper parses App Bridge session tokens, handles token validation, and returns an authenticated GraphQL client pre-configured with the merchant’s access credentials.',
+    explanation: 'The official Shopify app template uses React Router (@shopify/shopify-app-react-router). The authenticate.admin helper validates App Bridge session tokens and returns an authenticated GraphQL client pre-configured with the merchant’s access credentials.',
   },
   {
     id: 'ex-dev-m9-mcq',
@@ -510,12 +546,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     prompt: 'Your Shopify App has a background worker that syncs products every night at midnight. Which token type must be stored in your database for this worker?',
     options: [
       'An Online Access Token tied to the merchant’s staff account.',
-      'An Offline Access Token, which persists permanently until the app is uninstalled and does not expire upon staff logout.',
+      'An expiring Offline Access Token (paired with a refresh token), which is scoped to the store rather than a staff session and can be refreshed in the background.',
       'A temporary browser session cookie.',
       'The merchant’s master password.',
     ],
     correctIndex: 1,
-    explanation: 'Offline access tokens represent the store itself and do not expire when staff members log out, making them mandatory for background syncs, webhooks, and cron jobs.',
+    explanation: 'Offline access tokens represent the store itself rather than an individual staff user’s login session, making them required for background syncs, webhooks, and cron jobs. New custom apps (since December 2026) and public apps (enforced in early 2027) must use expiring offline tokens paired with refresh tokens.',
   },
 
   // =========================================================================
@@ -675,7 +711,7 @@ export function verifyHmac(rawBuffer: Buffer, hmacHeader: string, secret: string
     }
   }
 }`,
-    explanation: 'The appSubscriptionCreate mutation generates a confirmationUrl where the merchant is redirected to approve the charge within the Shopify Admin.',
+    explanation: 'The appSubscriptionCreate mutation generates a confirmationUrl where the merchant is redirected to approve the charge within the Shopify Admin. For standard SaaS pricing tiers, Shopify recommends Managed App Pricing configured in the Partner/Dev Dashboard, while appSubscriptionCreate remains used for custom or dynamic billing.',
   },
   {
     id: 'ex-dev-m12-mcq',
@@ -703,26 +739,32 @@ export function verifyHmac(rawBuffer: Buffer, hmacHeader: string, secret: string
     id: 'ex-dev-m13-code',
     moduleId: 'dev-module-13',
     slug: 'hydrogen-edge-caching-loader',
-    title: 'Code Challenge: Hydrogen Loader with Subrequest Edge Caching',
+    title: 'Code Challenge: Hydrogen 2026-10 Loader with Subrequest Edge Caching',
     type: 'code',
     difficulty: 'hard',
     xp: 35,
-    prompt: `Write a Hydrogen loader that executes a product query with subrequest caching:
-1. Uses 'storefront.CacheShort' with 'maxAge: 60' and 'staleWhileRevalidate: 3600'.
-2. Returns a JSON response containing the product.`,
-    starterCode: `export async function loader({ params, context }: LoaderFunctionArgs) {
+    prompt: `Write a Hydrogen 2026-10 route loader that executes a product query with subrequest caching:
+1. Imports 'Cache' from '@shopify/hydrogen' and passes 'Cache.short({ maxAge: 60, staleWhileRevalidate: 3600 })' to 'storefront.query'.
+2. Throws a 404 Response if the product is missing, otherwise returns '{ product }'.`,
+    starterCode: `import type { LoaderFunctionArgs } from 'react-router';
+import { Cache } from '@shopify/hydrogen';
+
+export async function loader({ params, context }: LoaderFunctionArgs) {
   const { handle } = params;
   const { storefront } = context;
 
-  // Execute query with CacheShort strategy
+  // Execute query with Cache.short strategy
 }`,
-    solution: `export async function loader({ params, context }: LoaderFunctionArgs) {
+    solution: `import type { LoaderFunctionArgs } from 'react-router';
+import { Cache } from '@shopify/hydrogen';
+
+export async function loader({ params, context }: LoaderFunctionArgs) {
   const { handle } = params;
   const { storefront } = context;
 
   const { product } = await storefront.query(PRODUCT_QUERY, {
     variables: { handle },
-    cache: storefront.CacheShort({
+    cache: Cache.short({
       maxAge: 60,
       staleWhileRevalidate: 3600,
     }),
@@ -732,9 +774,9 @@ export function verifyHmac(rawBuffer: Buffer, hmacHeader: string, secret: string
     throw new Response('Product Not Found', { status: 404 });
   }
 
-  return json({ product });
+  return { product };
 }`,
-    explanation: 'Using staleWhileRevalidate caches query results on Oxygen edge nodes, delivering sub-50ms responses to visitors while background workers refresh stale data.',
+    explanation: 'Hydrogen 2026-10 is a framework-agnostic toolkit (supporting React Router and Next.js starters). Using Cache.short with staleWhileRevalidate caches Storefront API query results on Oxygen or Worker edge nodes, delivering sub-50ms responses while refreshing stale data in the background.',
   },
   {
     id: 'ex-dev-m13-mcq',
@@ -828,8 +870,8 @@ handle = "notify-warehouse-erp"
 description = "Transmits newly placed order details to external WMS."
 runtime_url = "https://app.example.com/api/flow/notify-wms"
 
-[extensions.settings]
-[[extensions.settings.fields]]
+[settings]
+[[settings.fields]]
 key = "order_id"
 type = "order_reference"
 name = "Order"

@@ -8,11 +8,14 @@ export interface IndustryBenchmark {
   checkoutAbandonmentAverage: number; // e.g. 48.0%
 }
 
+// Industry benchmarks grounded in Baymard Institute checkout research (~70.2% cart abandonment),
+// Shopify / Littledata vertical medians (~1.4% overall Shopify median CVR, top 20% >2.8–3.2%),
+// and web.dev Core Web Vitals p75 field thresholds (LCP <= 2.5s, INP <= 200ms, CLS <= 0.1).
 export const INDUSTRY_BENCHMARKS: Record<string, IndustryBenchmark> = {
   apparel: {
     vertical: 'Apparel & Fashion',
-    cvrAverage: 2.2,
-    cvrTop10: 4.1,
+    cvrAverage: 1.8,
+    cvrTop10: 3.8,
     aovAverage: 85,
     aovTop10: 160,
     cartAbandonmentAverage: 72.0,
@@ -20,8 +23,8 @@ export const INDUSTRY_BENCHMARKS: Record<string, IndustryBenchmark> = {
   },
   beauty: {
     vertical: 'Beauty & Cosmetics',
-    cvrAverage: 3.1,
-    cvrTop10: 5.6,
+    cvrAverage: 2.8,
+    cvrTop10: 5.2,
     aovAverage: 58,
     aovTop10: 110,
     cartAbandonmentAverage: 65.0,
@@ -47,8 +50,8 @@ export const INDUSTRY_BENCHMARKS: Record<string, IndustryBenchmark> = {
   },
   food: {
     vertical: 'Food & Beverage',
-    cvrAverage: 3.4,
-    cvrTop10: 6.2,
+    cvrAverage: 3.1,
+    cvrTop10: 5.8,
     aovAverage: 62,
     aovTop10: 115,
     cartAbandonmentAverage: 63.0,
@@ -56,11 +59,11 @@ export const INDUSTRY_BENCHMARKS: Record<string, IndustryBenchmark> = {
   },
   general: {
     vertical: 'General DTC Ecommerce',
-    cvrAverage: 2.3,
-    cvrTop10: 4.0,
+    cvrAverage: 1.4,
+    cvrTop10: 3.8,
     aovAverage: 90,
     aovTop10: 180,
-    cartAbandonmentAverage: 70.0,
+    cartAbandonmentAverage: 70.2,
     checkoutAbandonmentAverage: 48.0,
   },
 };
@@ -95,7 +98,7 @@ export function diagnoseStoreMetrics(
       recommendations: [
         'Deploy prominent Express Checkout wallets (Shop Pay, Apple Pay, Google Pay) to cut checkout friction.',
         'Eliminate surprise shipping fees by stating thresholds clearly on PDP and Cart Drawer.',
-        'Use Checkout Branding API to maintain visual continuity and remove scam-like visual disjoints.',
+        'Use Checkout Branding API and Checkout UI Extensions (Preact + Polaris web components) in the unified Checkout and Accounts Editor to maintain visual continuity.',
       ],
     });
   }
@@ -127,7 +130,7 @@ export function diagnoseStoreMetrics(
       recommendations: [
         'Optimize PDP above-the-fold layout: ensure title, price, swatches, and primary CTA are visible without scrolling on mobile.',
         'Add a Sticky Add to Cart bar on mobile powered by IntersectionObserver.',
-        'Audit Mobile LCP speed; ensure product hero media has fetchpriority="high" and eager loading.',
+        'Audit mobile Core Web Vitals at p75 field data (LCP <= 2.5s, INP <= 200ms, CLS <= 0.1); ensure product hero media has fetchpriority="high" and eager loading.',
       ],
     });
   }
@@ -143,7 +146,7 @@ export function diagnoseStoreMetrics(
       recommendations: [
         'Introduce 1-click in-cart complementary cross-sells (< 25% of basket value) directly in the Cart Drawer.',
         'Set a gamified free shipping threshold 15–25% above current AOV.',
-        'Deploy volume tiered discounts (Buy 2 save 10%, Buy 3 save 20%) via Shopify Functions.',
+        'Deploy volume tiered discounts (Buy 2 save 10%, Buy 3 save 20%) via the unified Shopify Discount Function API.',
       ],
     });
   }
@@ -156,7 +159,7 @@ export function diagnoseStoreMetrics(
       benchmarkValue: 'Healthy',
       diagnosis: 'Your metrics align with or outperform standard industry benchmarks! Focus on iterative A/B testing and scaling high-margin VIP cohorts.',
       recommendations: [
-        'Build structured 90-day experimentation roadmaps testing high-leverage edge personalization.',
+        'Build structured 90-day experimentation roadmaps using server-side Shopify Rollouts for flicker-free theme/checkout tests and dedicated tools for price/offer tests.',
         'Deploy post-purchase 1-click upsell funnels to increase Customer Lifetime Value (LTV).',
       ],
     });

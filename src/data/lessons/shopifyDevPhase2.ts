@@ -56,12 +56,12 @@ Always append \`.value\` to access the parsed, typed content rather than the raw
       },
       {
         heading: 'Enforcing Validation Constraints in Admin & GraphQL Admin API',
-        body: `Metafield definitions can enforce strict data integrity rules directly in the database:
+        body: `Metafield definitions can enforce strict data integrity rules directly in the database, and for apps they are best declared in \`shopify.app.toml\` (e.g., \`[product.metafields.app.material]\`) so they are version-controlled and auto-installed. When an app must create merchant-owned definitions dynamically at runtime, use \`metafieldDefinitionCreate\` in the Admin GraphQL API (\`2026-10\`):
 • Minimum & Maximum Values: Enforce numeric limits (e.g. \`min: 1\`, \`max: 100\`).
 • Character Length Limits: Prevent text overflow by capping string lengths.
 • Regular Expression Constraints: Enforce formatting patterns (e.g., requiring a valid ISBN or hex color code).
 • Preset Choices (Enum): Restrict inputs to an allowed list (e.g. \`["Cotton", "Polyester", "Wool"]\`).`,
-        code: `# GraphQL Mutation: Creating a Strictly Validated Metafield Definition
+        code: `# Admin GraphQL (2026-10): Creating a Strictly Validated Metafield Definition
 mutation CreateValidatedMetafieldDefinition {
   metafieldDefinitionCreate(definition: {
     name: "Material Composition",
@@ -72,7 +72,7 @@ mutation CreateValidatedMetafieldDefinition {
     validations: [
       {
         name: "choices",
-        value: "["Organic Cotton", "Merino Wool", "Recycled Nylon", "Linen"]"
+        value: "[\\"Organic Cotton\\", \\"Merino Wool\\", \\"Recycled Nylon\\", \\"Linen\\"]"
       }
     ]
   }) {
@@ -114,7 +114,7 @@ Pinning for Merchant Efficiency:
       'Connected a theme block to a metafield dynamic source in the Theme Editor.',
     ],
     furtherReading: [
-      { title: 'Shopify Metafields Documentation', url: 'https://shopify.dev/docs/apps/custom-data/metafields' },
+      { title: 'Shopify Metafields & Custom Data Documentation', url: 'https://shopify.dev/docs/apps/build/custom-data' },
       { title: 'Metafields Liquid Reference', url: 'https://shopify.dev/docs/api/liquid/objects/metafield' },
     ],
   },
@@ -150,7 +150,7 @@ A user-defined schema containing multiple structured fields. Examples include:
 • Ingredients & Material Sourcing (icon, certification, environmental impact score).`,
         callout: {
           type: 'shopify',
-          text: 'Metaobjects act as a headless CMS embedded directly inside the Shopify Admin, eliminating the need for external database integrations like Airtable or Contentful.',
+          text: 'Metaobjects act as a headless CMS embedded directly inside the Shopify Admin. For app-owned data, declare `[metaobjects.app.<type>]` in `shopify.app.toml` so schemas are version-controlled and auto-installed.',
         },
       },
       {
@@ -224,8 +224,8 @@ Enabling Web Pages:
       'Rendered the relational data cleanly in a product template section.',
     ],
     furtherReading: [
-      { title: 'Shopify Metaobjects Architecture Guide', url: 'https://shopify.dev/docs/apps/custom-data/metaobjects' },
-      { title: 'Creating Metaobject Web Pages', url: 'https://shopify.dev/docs/apps/custom-data/metaobjects/web-pages' },
+      { title: 'Shopify Metaobjects Architecture Guide', url: 'https://shopify.dev/docs/apps/build/custom-data/metaobjects' },
+      { title: 'Creating Metaobject Web Pages', url: 'https://shopify.dev/docs/apps/build/custom-data/metaobjects/web-pages' },
     ],
   },
   {
@@ -251,7 +251,7 @@ Enabling Web Pages:
     sections: [
       {
         heading: 'Connecting Section Settings Directly to Metafields via Dynamic Sources',
-        body: `Dynamic Sources bridge merchant-configured custom data and Theme Editor visual layouts.
+        body: `Dynamic Sources bridge merchant-configured custom data and Theme Editor visual layouts (including modern theme blocks in Horizon-based themes).
 How Dynamic Sources Work:
 In the Theme Editor, whenever a setting supports dynamic sources, a "Connect dynamic source" database icon appears in the top-right corner of the input field.
 Clicking the icon allows the merchant to bind that setting directly to any product, variant, or collection metafield!
@@ -350,13 +350,13 @@ document.addEventListener('variant:change', (event) => {
     id: 'dev-m6-l1',
     moduleId: 'dev-module-6',
     slug: 'new-customer-accounts-vs-classic-accounts',
-    title: 'New Customer Accounts vs. Classic Accounts: Authentication, SSO & B2B',
+    title: 'Customer Accounts vs. Legacy Accounts (Deprecated): Auth, SSO & B2B',
     estimatedMinutes: 45,
     objectives: [
-      'Analyze architectural differences between Classic Accounts (multipass, liquid) and New Customer Accounts (passwordless OTP, OAuth, web worker extensions)',
-      'Configure passwordless authentication, one-time passcodes (OTP), and Google SSO',
-      'Enable self-serve returns, order editing, and B2B company location switching in New Customer Accounts',
-      'Implement authentication redirect URLs using `shopify.customer.account` APIs',
+      'Understand why Legacy Customer Accounts were deprecated (Feb 2026) and how modern Customer Accounts work',
+      'Configure passwordless OTP, Sign in with Shop, social sign-in, and the `<shopify-account>` web component',
+      'Enable self-serve returns, order editing, and B2B company location switching in Customer Accounts',
+      'Implement storefront account entry points using `<shopify-account>` and Liquid `routes.account_url` helpers',
     ],
     videoSource: {
       title: 'How to Enable and Customize Shopify Customer Accounts (New Account System)',
@@ -368,84 +368,76 @@ document.addEventListener('variant:change', (event) => {
     },
     sections: [
       {
-        heading: 'Classic Accounts vs. New Customer Accounts Architecture',
-        body: `Shopify supports two fundamentally distinct customer account systems:
-1. Classic Customer Accounts (Legacy):
-   - Hosted on \`yourstore.com/account\`.
-   - Uses traditional email and password login or Multipass SSO (Shopify Plus).
-   - Rendered using Liquid templates (\`customers/account.liquid\`, \`customers/login.liquid\`).
-2. New Customer Accounts (Modern Platform Standard):
-   - Hosted on \`shopify.com/authentication/{shop_id}\`.
-   - Passwordless One-Time Passcode (OTP) sent via email or 1-tap Google SSO.
-   - Built on a modern Single Page Application architecture.
-   - Extended using sandboxed Customer Account UI Extensions (Web Workers), NOT Liquid!`,
+        heading: 'Customer Accounts vs. Legacy Customer Accounts (Deprecated)',
+        body: `Shopify renamed "New Customer Accounts" to simply **Customer Accounts**, and **deprecated Legacy Customer Accounts on February 26, 2026** (unavailable to new stores, with final sunset to be announced):
+1. Legacy Customer Accounts (Deprecated):
+   - Hosted on \`yourstore.com/account\` using email/password login or Multipass SSO (Plus).
+   - Rendered via Liquid templates (\`customers/account.liquid\`, \`customers/login.liquid\`). Themes are no longer required to include legacy account Liquid files.
+2. Customer Accounts (Platform Standard):
+   - Hosted on \`shopify.com/authentication/{shop_id}\` (or custom domain) with passwordless One-Time Passcode (OTP), Sign in with Shop, and social sign-in.
+   - Extended using sandboxed Customer Account UI Extensions (Preact + Polaris web components) and the Customer Account API, NOT Liquid!`,
         callout: {
           type: 'shopify',
-          text: 'All new Shopify features—including B2B company location management and native self-serve order returns—are exclusively available on New Customer Accounts.',
+          text: 'All modern Shopify features—including B2B company location management, native self-serve returns, and Customer Account UI Extensions—run exclusively on Customer Accounts.',
         },
       },
       {
-        heading: 'Configuring Passwordless OTP Authentication and Google SSO',
-        body: `Password fatigue is the #1 reason customers abandon account creation during checkout:
+        heading: 'Passwordless OTP, Sign in with Shop & Social Sign-In',
+        body: `Password fatigue is a primary reason customers abandon account creation during checkout:
 • One-Time Passcode (OTP) Mechanics:
   When a customer enters their email, Shopify dispatches a 6-digit cryptographic security code. Entering the code authenticates the session immediately with zero forgotten-password reset loops.
-• Google One-Tap SSO:
-  Customers can log in with a single tap using their existing Google browser credentials.
+• Sign in with Shop & Social Sign-In:
+  Customers can authenticate in one tap using automatic Sign in with Shop recognition or social providers (Google, Facebook).
 • Security & Fraud Protection:
-  Passwordless authentication completely neutralizes credential-stuffing attacks and brute-force password cracking on merchant stores.`,
+  Passwordless authentication neutralizes credential-stuffing attacks and brute-force password cracking on merchant stores.`,
         callout: {
           type: 'tip',
-          text: 'Enabling New Customer Accounts typically reduces customer service password-reset tickets by over 90%.',
+          text: 'Passwordless Customer Accounts dramatically reduce password-reset support tickets while boosting recognized Shop Pay checkouts.',
         },
       },
       {
         heading: 'Native Self-Serve Returns, Order Editing & B2B Company Switching',
-        body: `New Customer Accounts deliver enterprise self-service capabilities natively:
+        body: `Customer Accounts deliver enterprise self-service capabilities natively:
 • Self-Serve Return Requests: Customers can initiate return workflows, select reason codes, and download return labels directly from their order history without emailing customer support.
 • Real-Time Order Editing: Customers can update shipping addresses or cancel unfulfilled orders within a merchant-configured grace window.
 • B2B Company Location Switching: B2B wholesale buyers representing multiple branch locations can seamlessly toggle between assigned locations to view location-specific catalogs and payment terms.`,
         callout: {
           type: 'warning',
-          text: 'Classic Accounts do NOT support native self-serve returns. Attempting to build custom return forms in classic Liquid templates requires maintaining complex third-party app middleware.',
+          text: 'Legacy Customer Accounts do NOT support native self-serve returns or B2B company switching and receive no new feature updates.',
         },
       },
       {
-        heading: 'Authentication Redirects & Customer Account API Navigation',
-        body: `Routing customers to account portals from custom theme components:
-• Canonical Route Helpers: Always use dynamic Liquid routes:
-  \`{{ routes.account_url }}\` -> Automatically resolves to the merchant’s active account portal.
-  \`{{ routes.account_login_url }}\` -> Directs to the OTP login screen.
-• Return-To Redirection:
-  Append \`?return_to=/checkout\` to automatically return the authenticated customer back to their cart or checkout flow upon successful code verification.`,
-        code: `<!-- Liquid Navigation Component for Customer Accounts -->
-<div class="header__account-actions">
-  {% if customer %}
-    <a href="{{ routes.account_url }}" class="account-link">
-      <span class="icon-user" aria-hidden="true"></span>
-      <span>Hi, {{ customer.first_name | default: 'Account' }}</span>
-    </a>
-  {% else %}
-    <a href="{{ routes.account_login_url }}?return_to={{ request.path | url_encode }}" class="account-link">
-      <span>Log In</span>
-    </a>
-  {% endif %}
-</div>`,
+        heading: 'Integrating the <shopify-account> Component & Account Routes',
+        body: `In February 2026, Shopify introduced the \`<shopify-account>\` web component—now a **Theme Store requirement (since July 30, 2026)** in both desktop and mobile headers:
+• \`<shopify-account>\`: Lets customers sign in (passwordless, Sign in with Shop, social) and open the account navigation menu without leaving the storefront.
+• Canonical Route Helpers: For custom links, use dynamic Liquid routes:
+  \`{{ routes.account_url }}\` -> Resolves to the merchant’s active account portal.
+  \`{{ routes.account_login_url }}\` -> Directs to the OTP login screen.`,
+        code: `<!-- Storefront Header: Theme Store Standard <shopify-account> Component -->
+{% if shop.customer_accounts_enabled %}
+  <shopify-account menu="customer-account-main-menu"></shopify-account>
+{% endif %}
+
+<!-- Optional Custom Link Fallback -->
+<a href="{{ routes.account_url }}" class="account-link">
+  {% if customer %}Hi, {{ customer.first_name | default: 'Account' }}{% else %}Log In{% endif %}
+</a>`,
         language: 'html',
       }
     ],
     mistakes: [
-      'Trying to edit Liquid templates for stores configured with New Customer Accounts (New Accounts use UI Extensions, not Liquid).',
-      'Forgetting to update store navigation links to point to the new customer account URL.',
+      'Trying to edit legacy Liquid account templates for stores on Customer Accounts (Customer Accounts use UI Extensions, not Liquid).',
+      'Omitting `<shopify-account>` from theme headers—required for Theme Store submissions since July 2026.',
     ],
     checklist: [
-      'Enabled New Customer Accounts in a development store.',
-      'Tested the passwordless 6-digit OTP login flow.',
-      'Configured self-serve return rules in the Admin.',
-      'Identified extension points for custom developer additions.',
+      'Verified Customer Accounts are active in a development store.',
+      'Tested the passwordless 6-digit OTP and Sign in with Shop flows.',
+      'Added `<shopify-account>` to the storefront header.',
+      'Identified extension targets for custom developer additions.',
     ],
     furtherReading: [
-      { title: 'New Customer Accounts Overview', url: 'https://shopify.dev/docs/apps/customer-accounts' },
-      { title: 'Customer Accounts API Reference', url: 'https://shopify.dev/docs/api/customer' },
+      { title: 'Customer Accounts Overview', url: 'https://shopify.dev/docs/apps/build/customer-accounts' },
+      { title: 'shopify-account Component Reference', url: 'https://shopify.dev/docs/api/storefront-web-components/components/shopify-account' },
     ],
   },
   {
@@ -455,10 +447,10 @@ document.addEventListener('variant:change', (event) => {
     title: 'Customer Account UI Extensions: Building Custom Profile Tabs & Loyalty Portals',
     estimatedMinutes: 50,
     objectives: [
-      'Scaffold Customer Account UI Extensions using Shopify CLI (`shopify app generate extension`)',
+      'Scaffold Customer Account UI Extensions using Shopify CLI (`shopify app generate extension --template=customer_account_ui`)',
       'Understand extension targets: `customer-account.order-status.*`, `customer-account.profile.*`, and full-page extensions',
-      'Use pre-built Shopify UI Components (`BlockStack`, `InlineStack`, `Banner`, `Button`, `TextField`)',
-      'Fetch customer loyalty points and tier rewards via secure App Proxy backend calls',
+      'Build interfaces using Preact and Polaris web components (`<s-banner>`, `<s-stack>`, `<s-text>`, `<s-button>`)',
+      'Fetch customer loyalty points and tier rewards via authenticated Session Token backend calls',
     ],
     videoSource: {
       title: 'Shopify Customer Account UI Extensions Tutorial - Using The Customer Account API',
@@ -471,14 +463,14 @@ document.addEventListener('variant:change', (event) => {
     sections: [
       {
         heading: 'Scaffolding Customer Account UI Extensions via Shopify CLI',
-        body: `Because New Customer Accounts do not use Liquid templates, extending them requires Customer Account UI Extensions.
+        body: `Because Customer Accounts do not use Liquid templates, extending them requires Customer Account UI Extensions.
 CLI Generation Workflow:
 1. In your Shopify App directory, run:
-   \`shopify app generate extension --template customer_account_ui_extension\`
-2. Select your extension type:
-   - Block Extension: Injected into existing profile or order status pages.
-   - Full-Page Extension: Creates an entirely new dedicated page tab in the customer portal (e.g. \`/account/loyalty-rewards\`).
-3. Technology Stack: Built using React/Preact and compiled by the Shopify CLI into sandboxed Web Worker bundles.`,
+   \`shopify app generate extension --template=customer_account_ui --name=loyalty-portal\`
+2. Choose your extension target in \`shopify.extension.toml\` (targeting API version \`2026-10\`):
+   - Block Extension: Injected into existing profile, order index, or order status pages.
+   - Full-Page Extension: Creates a dedicated page tab in the customer portal (e.g. \`customer-account.page.render\`).
+3. Technology Stack: Since API \`2025-10\`, UI extensions use **Preact + Polaris web components** (\`<s-*>\`) and the global \`shopify\` object, compiled into sandboxed Web Worker bundles. (The older \`@shopify/ui-extensions-react\` / \`reactExtension\` pattern is legacy for ≤\`2025-07\`.)`,
         callout: {
           type: 'shopify',
           text: 'Customer Account UI Extensions run in secure sandboxed workers, ensuring high performance, zero DOM tampering, and automatic mobile responsiveness.',
@@ -496,41 +488,34 @@ CLI Generation Workflow:
         },
       },
       {
-        heading: 'Composing Interfaces with Accessible Shopify UI Components',
-        body: `UI Extensions do not permit raw HTML tags (\`<div>\`, \`<button>\`). You compose your interface using Shopify’s accessible, design-system primitives:
-• Layout: \`BlockStack\` (vertical stack), \`InlineStack\` (horizontal row), \`Grid\`.
-• Typography: \`Heading\`, \`Text\`, \`TextBlock\`.
-• Controls: \`Button\`, \`TextField\`, \`ChoiceList\`, \`Checkbox\`.
-• Feedback: \`Banner\`, \`SkeletonText\`, \`ProgressIndicator\`.
-These components automatically inherit the merchant’s checkout and account branding typography and colors!`,
-        code: `// Customer Account UI Extension: VIP Loyalty Portal Block
-import {
-  reactExtension,
-  BlockStack,
-  InlineStack,
-  Heading,
-  Text,
-  Button,
-  Banner
-} from '@shopify/ui-extensions-react/customer-account';
+        heading: 'Composing Interfaces with Preact & Polaris Web Components',
+        body: `UI Extensions do not permit arbitrary HTML tags (\`<div>\`, \`<span>\`). Since API \`2025-10\`, you compose your interface using globally registered **Polaris web components** (\`<s-*>\`) inside Preact:
+• Layout: \`<s-stack>\` (with \`direction="block"\` or \`direction="inline"\`), \`<s-grid>\`, \`<s-box>\`, \`<s-section>\`.
+• Typography: \`<s-heading>\`, \`<s-text>\`, \`<s-paragraph>\`.
+• Controls: \`<s-button>\`, \`<s-text-field>\`, \`<s-choice-list>\`, \`<s-checkbox>\`.
+• Feedback: \`<s-banner>\`, \`<s-badge>\`, \`<s-spinner>\`.
+Use camelCase attributes (\`paddingBlock\`, \`borderRadius\`) and import \`@shopify/ui-extensions/preact\` at the entry point. These components automatically inherit the merchant’s checkout and accounts branding!`,
+        code: `// Customer Account UI Extension (2026-10): Preact + Polaris Web Components
+import '@shopify/ui-extensions/preact';
+import {render} from 'preact';
 
-export default reactExtension(
-  'customer-account.profile.block.render',
-  () => <LoyaltyTierCard />
-);
+export default async () => {
+  render(<LoyaltyTierCard />, document.body);
+};
 
 function LoyaltyTierCard() {
   return (
-    <Banner status="info">
-      <BlockStack spacing="tight">
-        <InlineStack inlineAlignment="space-between">
-          <Heading level={3}>Gold Tier VIP Member</Heading>
-          <Text appearance="accent" emphasis="bold">450 Points Available</Text>
-        </InlineStack>
-        <Text>You are only 50 points away from unlocking a $25 reward voucher!</Text>
-        <Button to="/collections/all" kind="primary">Shop to Earn More</Button>
-      </BlockStack>
-    </Banner>
+    <s-banner heading="Gold Tier VIP Member" tone="info">
+      <s-stack direction="block" gap="base">
+        <s-stack direction="inline" gap="base">
+          <s-text>450 Points Available</s-text>
+        </s-stack>
+        <s-text>You are only 50 points away from unlocking a $25 reward voucher!</s-text>
+        <s-button href="/collections/all" variant="primary">
+          Shop to Earn More
+        </s-button>
+      </s-stack>
+    </s-banner>
   );
 }`,
         language: 'javascript',
@@ -538,12 +523,12 @@ function LoyaltyTierCard() {
       {
         heading: 'Fetching Customer Data via Secure App Proxy Backend Calls',
         body: `To display proprietary data (e.g. reward points, warranty registrations) inside an extension:
-• App Proxies: Securely route HTTP requests from the storefront through Shopify’s proxy (\`https://yourstore.com/apps/loyalty-proxy/points\`) to your backend server.
-• Automatic Verification: Shopify cryptographically signs the proxy request with an \`hmac\` query parameter containing the authenticated \`logged_in_customer_id\`.
-• Zero Password Risk: Your extension never transmits API keys or auth tokens from the client browser.`,
+• Session Token + Network Access: Enable \`network_access = true\` in \`shopify.extension.toml\` and fetch a signed JWT via \`await shopify.sessionToken.get()\`.
+• Backend Verification: Send the token in the \`Authorization: Bearer <token>\` header to your app backend (e.g., \`@shopify/shopify-app-react-router\`), which verifies the signature and extracts the authenticated customer ID.
+• Zero Password Risk: Your extension never embeds static API secrets in client-side code.`,
         callout: {
           type: 'warning',
-          text: 'Always verify the `hmac` signature on your backend server before returning sensitive customer loyalty or order data.',
+          text: 'Always verify the Shopify session token on your backend server before returning sensitive customer loyalty or order data.',
         },
       }
     ],
@@ -616,9 +601,8 @@ Shopify's Unified Privacy Architecture:
         heading: 'Blocking Third-Party Tracking Pixels Until Explicit Opt-In',
         body: `The #1 compliance violation on Shopify stores is executing Google Tag Manager or Meta pixels before the user accepts cookies.
 Defensive Implementation:
-• Web Pixels API: Modern Web Pixels configured in Shopify Admin automatically honor the Customer Privacy API without custom code!
-• Legacy Script Tag Gatekeeping: If running custom scripts, wrap initialization in a consent check.
-If \`!Shopify.customerPrivacy.analyticsProcessingAllowed()\`, halt script execution immediately.`,
+• Web Pixels API: Modern Web Pixels (custom pixels or app pixels) configured in Shopify Admin automatically honor the Customer Privacy API and Google Consent Mode v2 (\`ad_storage\`, \`analytics_storage\`, \`ad_user_data\`, \`ad_personalization\` for EEA/UK) without custom script-tag hacks!
+• Theme App Extensions: Note that the legacy ScriptTag API is deprecated (\`scriptTagCreate\`/\`Update\` error since Oct 1, 2026; Shopify stops injecting script tags on Mar 1, 2027). Gate any storefront analytics inside Theme App Extensions with \`Shopify.customerPrivacy.analyticsProcessingAllowed()\`.`,
         code: `// Privacy-Gated Analytics Loader Pattern
 function initAnalyticsSafely() {
   const cp = window.Shopify?.customerPrivacy;
@@ -700,13 +684,13 @@ initAnalyticsSafely();`,
     },
     sections: [
       {
-        heading: 'Checkout Extensibility: Security Sandboxing, Shop Pay Parity & Sub-Second Loads',
-        body: `Checkout Extensibility is Shopify's modern, enterprise-grade architecture for checkout customization:
+        heading: 'Checkout Extensibility: The Post-checkout.liquid Standard',
+        body: `Checkout Extensibility is Shopify's unified, upgrade-safe architecture for checkout customization—completely replacing \`checkout.liquid\` and Additional Scripts (info/shipping/payment \`checkout.liquid\` ended Aug 2024; Plus thank-you/order-status ended Aug 28, 2025; non-Plus thank-you/order-status "Additional scripts" and order-status script tags ended **Aug 26, 2026**):
 Architectural Guarantees:
-• Universal Funnel Coverage: Developers build extensions across Information, Shipping, Payment steps (\`purchase.checkout.block.render\`), the Thank You page (\`purchase.thank-you.block.render\`), and New Customer Account Order Status pages (\`customer-account.order-status.block.render\`).
-• Bulletproof Security: Extensions execute in isolated Web Worker threads, preventing third-party scripts from accessing raw customer payment inputs and completely neutralizing client-side skimming vulnerabilities.
-• Guaranteed Upgrade Safety: Custom extensions render declaratively using Shopify Preact component primitives; Shopify can update the underlying checkout DOM without breaking developer extensions.
-• Seamless Accelerated Checkouts: Extensions run natively across mobile, desktop, and Shop Pay accelerated checkouts without introducing layout shifts or mobile latency.`,
+• Universal Funnel Coverage: Build extensions across Information, Shipping, Payment (\`purchase.checkout.block.render\`), Thank You (\`purchase.thank-you.block.render\`), and Order Status (\`customer-account.order-status.block.render\`), managed in the unified **Checkout and accounts** editor.
+• Bulletproof Security: Extensions execute in isolated Web Worker threads, preventing third-party scripts from accessing raw customer payment inputs.
+• Guaranteed Upgrade Safety: Extensions render declaratively using Preact and Polaris web components (\`<s-*>\`); Shopify can evolve the checkout DOM without breaking extensions.
+• Seamless Accelerated Checkouts: Extensions run natively across mobile, desktop, and Shop Pay without layout shifts.`,
         callout: {
           type: 'shopify',
           text: 'Checkout Extensibility delivers 99.99% uptime during peak holiday events like Black Friday, processing billions with sub-second page loads.',
@@ -717,10 +701,10 @@ Architectural Guarantees:
         body: `The architectural foundation of Checkout Extensibility is the Sandboxed Web Worker:
 • Isolated Execution: Your extension code runs in a separate browser thread isolated from the main window.
 • Zero Direct DOM Access: Extensions cannot access \`document.querySelector\`, \`window.localStorage\`, or raw payment inputs, completely neutralizing client-side credit card skimming attacks.
-• Future-Proof Architecture: Because extensions render via Shopify's declarative Preact component primitives, Shopify can refactor the underlying checkout DOM without breaking your extension code.`,
+• Future-Proof Architecture: Because extensions render via Shopify's declarative Polaris web components (\`<s-*>\`) in Preact, Shopify can refactor the underlying checkout DOM without breaking your extension code.`,
         callout: {
-          type: 'shopify',
-          text: 'Checkout Extensibility delivers 99.99% uptime during peak holiday events like Black Friday, processing over $4 billion with sub-second page loads.',
+          type: 'note',
+          text: 'Since API `2025-10`, Checkout UI extensions use Preact + Polaris web components (`<s-banner>`, `<s-button>`, `<s-stack>`) and the global `shopify` object instead of `@shopify/ui-extensions-react`.',
         },
       },
       {
@@ -736,12 +720,12 @@ Architectural Guarantees:
         },
       },
       {
-        heading: 'Configuring Checkout Branding API via GraphQL Mutations',
-        body: `The Checkout Branding API provides deep visual customization of checkout typography, buttons, and form inputs via GraphQL:
+        heading: 'Configuring Checkout Branding via Admin GraphQL API',
+        body: `You can customize checkout typography, colors, and corner radius programmatically via Admin GraphQL (\`2026-10\`). While \`checkoutAndAccountsConfigurationUpdate\` is the newer unified mutation for the Checkout and Accounts editor, \`checkoutBrandingUpsert\` remains supported for \`CheckoutProfile\` branding:
 • Color Schemes: Backgrounds, surface cards, primary action buttons, error text states.
 • Typography: Primary headings and body typography matching the main storefront.
-• Spatial Geometry: Custom border-radius tokens (\`none\`, \`small\`, \`base\`, \`large\`, \`fully_rounded\`).`,
-        code: `# GraphQL Mutation: Customizing Checkout Visual Branding
+• Spatial Geometry: Custom border-radius tokens (\`NONE\`, \`SMALL\`, \`BASE\`, \`LARGE\`).`,
+        code: `# Admin GraphQL (2026-10): Customizing Checkout Visual Branding
 mutation UpdateCheckoutBranding($checkoutProfileId: ID!) {
   checkoutBrandingUpsert(
     checkoutProfileId: $checkoutProfileId,
@@ -775,7 +759,11 @@ mutation UpdateCheckoutBranding($checkoutProfileId: ID!) {
     }
   ) {
     checkoutBranding {
-      id
+      designSystem {
+        cornerRadius {
+          base
+        }
+      }
     }
     userErrors {
       field
@@ -807,10 +795,10 @@ mutation UpdateCheckoutBranding($checkoutProfileId: ID!) {
     title: 'Building Checkout UI Extensions: Targets, Components & Real-Time Validation',
     estimatedMinutes: 55,
     objectives: [
-      'Scaffold a Checkout UI Extension using `shopify app generate extension`',
+      'Scaffold a Checkout UI Extension using `shopify app generate extension --template checkout_ui`',
       'Navigate key Extension Targets: `purchase.checkout.block.render`, `purchase.checkout.shipping-option-list.render-after`, etc.',
-      'Master UI Extension components: `Banner`, `BlockStack`, `ChoiceList`, `Checkbox`, `SkeletonText`',
-      'Implement blocking validations: Halt checkout progression if custom conditions (e.g. age verification, gift message limit) fail',
+      'Master Preact + Polaris web components (`<s-banner>`, `<s-stack>`, `<s-choice-list>`, `<s-checkbox>`, `<s-text-field>`)',
+      'Implement blocking validations with `useBuyerJourneyIntercept` from `@shopify/ui-extensions/checkout/preact`',
     ],
     videoSource: {
       title: 'How to customise CHECKOUT as a Shopify Developer with UI Extensions (Full beginner tutorial)',
@@ -824,13 +812,12 @@ mutation UpdateCheckoutBranding($checkoutProfileId: ID!) {
       {
         heading: 'Scaffolding Checkout UI Extensions via Shopify CLI',
         body: `Generating a Checkout UI Extension:
-1. Run \`shopify app generate extension --template checkout_ui_extension\`.
-2. Name your extension (e.g. \`pdp-gift-message-checkout\`).
-3. Select your preferred language: TypeScript or JavaScript.
-4. Inspect \`shopify.extension.toml\`: This configuration file declares the extension target, API version, and merchant settings schema.`,
+1. Run \`shopify app generate extension --template checkout_ui --name my-checkout-ui-extension\`.
+2. Select TypeScript + Preact (the modern standard since API \`2025-10\`; \`@shopify/ui-extensions-react\` is legacy for ≤\`2025-07\`).
+3. Inspect \`shopify.extension.toml\`: Declares \`api_version = "2026-10"\`, the extension target, capabilities (such as \`block_progress\` or \`network_access\`), and merchant settings schema.`,
         callout: {
           type: 'shopify',
-          text: 'Always use TypeScript for Checkout UI Extensions. Shopify provides complete `@shopify/ui-extensions-react/checkout` type definitions with strict prop validation.',
+          text: 'Always use TypeScript with Preact (`@shopify/ui-extensions/preact`) for Checkout UI Extensions. Shopify provides complete global type definitions for Polaris web components (`<s-*>`) and the `shopify` API object.',
         },
       },
       {
@@ -846,45 +833,43 @@ mutation UpdateCheckoutBranding($checkoutProfileId: ID!) {
         },
       },
       {
-        heading: 'Composing Interfaces with Core UI Extension Components',
-        body: `UI Extensions render using native Shopify declarative components:
-• Layout: \`BlockStack\`, \`InlineLayout\`, \`Grid\`.
-• Interactive: \`Checkbox\`, \`ChoiceList\`, \`Select\`, \`TextField\`, \`Button\`.
-• Reassurance: \`Banner\` (with \`info\`, \`warning\`, \`critical\` statuses), \`Icon\`, \`Badge\`.
-• State Hooks:
-  - \`useCartLines()\`: Accesses all line items in the active cart.
-  - \`useShippingAddress()\`: Accesses the customer's delivery destination.
-  - \`useApplyAttributeChange()\`: Writes custom metadata to the order.`,
-        code: `// Checkout UI Extension: Delivery Instructions Field
-import {
-  reactExtension,
-  BlockStack,
-  TextField,
-  useApplyAttributeChange,
-  useAttributes
-} from '@shopify/ui-extensions-react/checkout';
+        heading: 'Composing Interfaces with Preact & Polaris Web Components',
+        body: `Since API \`2025-10\`, Checkout UI Extensions render using **Preact** and globally registered **Polaris web components** (\`<s-*>\`), paired with the global \`shopify\` API object:
+• Layout: \`<s-stack>\`, \`<s-grid>\`, \`<s-box>\`, \`<s-section>\`.
+• Interactive: \`<s-checkbox>\`, \`<s-choice-list>\`, \`<s-select>\`, \`<s-text-field>\`, \`<s-button>\`.
+• Reassurance: \`<s-banner>\` (with \`tone="info" | "warning" | "critical"\`), \`<s-icon>\`, \`<s-badge>\`.
+• Global \`shopify\` State & Mutations:
+  - \`shopify.lines.value\`: Accesses all line items in the active cart.
+  - \`shopify.shippingAddress.value\`: Accesses the customer's delivery destination.
+  - \`shopify.applyAttributeChange()\`: Writes custom metadata to the order.`,
+        code: `// Checkout UI Extension (2026-10): Preact + Polaris Web Components
+import '@shopify/ui-extensions/preact';
+import {render} from 'preact';
 
-export default reactExtension('purchase.checkout.block.render', () => <DeliveryNoteApp />);
+export default async () => {
+  render(<DeliveryNoteApp />, document.body);
+};
 
 function DeliveryNoteApp() {
-  const applyAttributeChange = useApplyAttributeChange();
-  const attributes = useAttributes();
-  const currentNote = attributes.find(a => a.key === 'Delivery Instructions')?.value || '';
+  const attributes = shopify.attributes.value;
+  const currentNote =
+    attributes.find((a) => a.key === 'Delivery Instructions')?.value ?? '';
 
   return (
-    <BlockStack spacing="tight">
-      <TextField
+    <s-stack direction="block" gap="base">
+      <s-text-field
         label="Delivery Notes or Gate Code (Optional)"
         value={currentNote}
-        onChange={(val) => {
-          applyAttributeChange({
+        onChange={(event) => {
+          const target = event.currentTarget as unknown as {value: string};
+          shopify.applyAttributeChange({
             type: 'updateAttribute',
             key: 'Delivery Instructions',
-            value: val
+            value: target.value,
           });
         }}
       />
-    </BlockStack>
+    </s-stack>
   );
 }`,
         language: 'javascript',
@@ -892,11 +877,11 @@ function DeliveryNoteApp() {
       {
         heading: 'Implementing Blocking Validations with Buyer Journey Interceptors',
         body: `In certain business models (alcohol delivery, custom engraving, minimum age verification), you must halt checkout progression if criteria are unmet:
-• The \`useBuyerJourneyIntercept\` Hook:
-  Allows your extension to intercept the customer clicking "Pay now" or "Continue to shipping".
-  Return \`{ behavior: 'block', reason: 'You must confirm you are 21 years of age or older.' }\`.
+• \`useBuyerJourneyIntercept\` (from \`@shopify/ui-extensions/checkout/preact\`):
+  Intercepts the buyer clicking "Pay now" or "Continue to shipping".
+  Check \`canBlockProgress\` and return \`{ behavior: 'block', reason: 'Age verification required', errors: [{ message: 'You must confirm you are 21 years of age or older.' }] }\`.
 • Real-Time Error Display:
-  Shopify highlights your extension and displays a native error banner, preventing payment processing until the customer resolves the validation requirement!`,
+  Shopify highlights the targeted field or displays a native page-level error banner, preventing payment processing until the customer resolves the validation requirement!`,
         callout: {
           type: 'warning',
           text: 'Blocking validations require the `block_progress` capability declared in `shopify.extension.toml`. Use sparingly: unnecessary checkout blocking damages conversion rates.',
@@ -908,10 +893,10 @@ function DeliveryNoteApp() {
       'Failing to handle async network timeouts during blocking validations, causing checkout buttons to hang indefinitely.',
     ],
     checklist: [
-      'Scaffolded a Checkout UI extension with Shopify CLI.',
-      'Used `useApplyAttributeChange` to store order custom attributes.',
-      'Tested the extension in the Shopify Checkout Editor.',
-      'Added responsive fallback loading states using `SkeletonText`.',
+      'Scaffolded a Checkout UI extension with Shopify CLI (`--template checkout_ui`).',
+      'Used `shopify.applyAttributeChange` to store order custom attributes.',
+      'Tested the extension in the Shopify Checkout and Accounts Editor.',
+      'Added responsive fallback loading states using `<s-skeleton-paragraph>`.',
     ],
     furtherReading: [
       { title: 'Checkout UI Extension Targets', url: 'https://shopify.dev/docs/api/checkout-ui-extensions/targets' },
@@ -926,8 +911,8 @@ function DeliveryNoteApp() {
     estimatedMinutes: 50,
     objectives: [
       'Implement one-click pre-purchase upsells inside the checkout cart summary column',
-      'Use `useApplyCartLinesChange` to add, update, and remove line items during active checkout',
-      'Query product catalog recommendations in real-time via Storefront GraphQL API',
+      'Use `shopify.applyCartLinesChange` and `shopify.instructions.value` to add and remove line items safely',
+      'Query product catalog recommendations in real-time via `shopify.query()` (Storefront GraphQL API)',
       'Ensure zero layout shift and handle stock shortages during upsell addition',
     ],
     videoSource: {
@@ -952,82 +937,85 @@ Why It Converts:
         },
       },
       {
-        heading: 'Cart Mutations via useApplyCartLinesChange',
-        body: `To add or remove line items dynamically within a Checkout UI Extension:
-• Use the \`useApplyCartLinesChange()\` Hook:
+        heading: 'Cart Mutations via shopify.applyCartLinesChange',
+        body: `To add or remove line items dynamically within a Preact Checkout UI Extension (always check \`shopify.instructions.value.lines.canAddCartLine\` first):
 \`\`\`javascript
-const applyCartLinesChange = useApplyCartLinesChange();
-
-// Add an upsell item:
-await applyCartLinesChange({
-  type: 'addCartLine',
-  merchandiseId: 'gid://shopify/ProductVariant/449102918',
-  quantity: 1
-});
+if (shopify.instructions.value.lines.canAddCartLine) {
+  await shopify.applyCartLinesChange({
+    type: 'addCartLine',
+    merchandiseId: 'gid://shopify/ProductVariant/449102918',
+    quantity: 1
+  });
+}
 
 // Remove an upsell item:
-await applyCartLinesChange({
+await shopify.applyCartLinesChange({
   type: 'removeCartLine',
   id: lineItemKey,
   quantity: 1
 });
 \`\`\`
-This hook handles recalculating order totals, taxes, and shipping rates on Shopify servers automatically.`,
+(The older \`useApplyCartLinesChange\` React hook is legacy for ≤\`2025-07\`.) Shopify recalculates order totals, taxes, and shipping rates automatically.`,
         callout: {
           type: 'shopify',
-          text: '`useApplyCartLinesChange` communicates directly with Shopify’s checkout backend with sub-50ms latency.',
+          text: '`shopify.applyCartLinesChange` communicates directly with Shopify’s checkout backend. Always check `shopify.instructions.value.lines` before mutating.',
         },
       },
       {
         heading: 'Querying Catalog Recommendations via Storefront API GraphQL',
         body: `Rather than hardcoding a static upsell SKU, query dynamic recommendations:
-• The \`useApi()\` Hook: Provides authenticated access to the Storefront API from within the extension.
+• \`shopify.query()\`: Provides authenticated access to the Storefront GraphQL API directly from within the extension.
 • Querying Recommendations: Fetch recommendations based on the primary product in the cart:
   \`query { productRecommendations(productId: $id) { id title featuredImage { url } variants(first: 1) { nodes { id price { amount } } } } }\`
 This ensures upsells remain contextually relevant across different product categories.`,
-        code: `// Production Checkout UI Extension: 1-Click Warranty Upsell
-import {
-  reactExtension,
-  BlockStack,
-  InlineLayout,
-  Text,
-  Button,
-  useApplyCartLinesChange,
-  useCartLines
-} from '@shopify/ui-extensions-react/checkout';
+        code: `// Production Checkout UI Extension (2026-10): 1-Click Warranty Upsell
+import '@shopify/ui-extensions/preact';
+import {render} from 'preact';
 
-export default reactExtension('purchase.checkout.block.render', () => <WarrantyUpsell />);
+export default async () => {
+  render(<WarrantyUpsell />, document.body);
+};
 
 function WarrantyUpsell() {
-  const applyCartLinesChange = useApplyCartLinesChange();
-  const cartLines = useCartLines();
   const WARRANTY_VARIANT_ID = 'gid://shopify/ProductVariant/4491029182910';
+  const cartLines = shopify.lines.value;
+  const canAdd = shopify.instructions.value.lines.canAddCartLine;
+  const hasWarranty = cartLines.some((l) => l.merchandise.id === WARRANTY_VARIANT_ID);
 
-  const hasWarranty = cartLines.some(l => l.merchandise.id === WARRANTY_VARIANT_ID);
+  if (!canAdd) return null;
 
   return (
-    <BlockStack spacing="tight" padding="tight">
-      <InlineLayout columns={['fill', 'auto']} blockAlignment="center">
-        <BlockStack spacing="none">
-          <Text emphasis="bold">1-Year Extended Warranty</Text>
-          <Text appearance="subdued">Comprehensive accidental damage cover for $9.00</Text>
-        </BlockStack>
-        <Button
-          kind={hasWarranty ? 'secondary' : 'primary'}
-          loading={false}
-          onPress={async () => {
+    <s-box padding="base" border="base" borderRadius="base">
+      <s-grid gridTemplateColumns="1fr auto" gap="base" alignItems="center">
+        <s-stack direction="block" gap="none">
+          <s-text>1-Year Extended Warranty</s-text>
+          <s-text color="subdued">Comprehensive accidental damage cover for $9.00</s-text>
+        </s-stack>
+        <s-button
+          variant={hasWarranty ? 'secondary' : 'primary'}
+          onClick={async () => {
             if (hasWarranty) {
-              const line = cartLines.find(l => l.merchandise.id === WARRANTY_VARIANT_ID);
-              if (line) await applyCartLinesChange({ type: 'removeCartLine', id: line.id, quantity: 1 });
+              const line = cartLines.find((l) => l.merchandise.id === WARRANTY_VARIANT_ID);
+              if (line) {
+                await shopify.applyCartLinesChange({
+                  type: 'removeCartLine',
+                  id: line.id,
+                  quantity: 1,
+                });
+              }
             } else {
-              await applyCartLinesChange({ type: 'addCartLine', merchandiseId: WARRANTY_VARIANT_ID, quantity: 1 });
+              await shopify.applyCartLinesChange({
+                type: 'addCartLine',
+                merchandiseId: WARRANTY_VARIANT_ID,
+                quantity: 1,
+              });
             }
           }}
         >
           {hasWarranty ? 'Remove' : '+ Add ($9)'}
-        </Button>
-      </InlineLayout>
-    </BlockStack>
+        </s-button>
+      </s-grid>
+    </s-box>
   );
 }`,
         language: 'javascript',
@@ -1035,7 +1023,7 @@ function WarrantyUpsell() {
       {
         heading: 'Ensuring Zero Layout Shift and Handling Stock Depletions',
         body: `Defensive engineering rules for checkout upsells:
-• Reserve Container Dimensions: Use \`SkeletonText\` placeholders while catalog recommendations load over the network to prevent Cumulative Layout Shift (CLS).
+• Reserve Container Dimensions: Use \`<s-skeleton-paragraph>\` placeholders while catalog recommendations load over the network to prevent Cumulative Layout Shift (CLS).
 • Out-of-Stock Defenses: Check \`variant.availableForSale\` before presenting an item. If stock depletes mid-session, disable the add button and present an informative badge.
 • Single-Add Idempotency: Disable the button immediately upon click to prevent double-click submissions.`,
         callout: {
@@ -1049,8 +1037,8 @@ function WarrantyUpsell() {
       'Attempting to add draft or unavailable variants, throwing uncaught cart line exceptions.',
     ],
     checklist: [
-      'Implemented `useApplyCartLinesChange` for dynamic additions.',
-      'Prevented duplicate line additions by checking current cart lines.',
+      'Implemented `shopify.applyCartLinesChange` with `shopify.instructions.value` checks.',
+      'Prevented duplicate line additions by checking `shopify.lines.value`.',
       'Verified totals update instantly in the order summary column.',
     ],
     furtherReading: [
@@ -1083,16 +1071,16 @@ function WarrantyUpsell() {
     },
     sections: [
       {
-        heading: 'Shopify Functions: Custom Backend Business Logic in WebAssembly',
-        body: `Shopify Functions represent the modern backend compute layer of the Shopify platform.
+        heading: 'Shopify Functions: Custom Backend Logic Replacing Legacy Scripts',
+        body: `Shopify Functions represent the modern backend compute layer of the Shopify platform, completely replacing legacy Shopify Scripts (editing/publishing stopped **April 15, 2026**; Scripts **stopped executing June 30, 2026**).
 What is a Function?
-A function is custom developer business logic that executes inside Shopify's core backend during order processing and checkout.
+A function is custom developer business logic compiled to WebAssembly (Wasm) that executes inside Shopify's core backend during order processing and checkout.
 Key APIs Supported:
-• Product Discounts & Order Discounts: Custom volume tiers, bundles, BOGO logic.
-• Cart Transform API: Native bundling, dynamically expanding component items, and swapping variant items in real-time inside the cart and checkout without fragile theme code hacks.
+• Unified Discount Function API: Single function handling product, order, and shipping discount classes (\`cart.lines.discounts.generate.run\` and \`cart.delivery-options.discounts.generate.run\`), replacing the deprecated per-type discount APIs.
+• Cart Transform API: Native bundling, dynamically expanding component items, and updating line item presentation in cart and checkout.
 • Cart & Checkout Validation: Enforcing order minimums, max purchase quotas, and regulatory purchasing restrictions.
 • Delivery Customization: Renaming, re-ordering, or hiding shipping methods dynamically.
-• Payment Customization: Hiding or re-ordering payment gateways (e.g. conditionally hiding Cash on Delivery for high-risk orders).`,
+• Payment Customization: Hiding, renaming, or re-ordering payment methods (e.g. conditionally hiding Cash on Delivery for high-risk orders).`,
         callout: {
           type: 'shopify',
           text: 'Shopify Functions execute with an astonishing sub-5 millisecond latency SLA and can process millions of operations during peak flash sales without breaking.',
@@ -1104,7 +1092,7 @@ Key APIs Supported:
 • Ultra-Fast Execution: Wasm binaries execute within Shopify's global edge infrastructure with an average runtime of under 2ms (and an 11ms hard execution ceiling).
 • Zero Cold Starts: Unlike traditional cloud lambdas, WebAssembly modules instantiate instantaneously without initialization lag.
 • Omnichannel Availability: Functions run universally across One-Page Checkout, Shop Pay accelerated checkout, point-of-sale, and headless storefronts.
-• Deterministic Isolation: Functions run in a secure, sandboxed runtime with strict memory boundaries and zero network access, guaranteeing that custom backend logic cannot crash checkout.`,
+• Deterministic Isolation: \`run\` targets execute in a secure, sandboxed runtime with strict memory boundaries and zero network access; supported APIs (such as Discount \`fetch\` targets) can optionally use \`network_access\` to retrieve external data before \`run\` executes.`,
         callout: {
           type: 'shopify',
           text: 'Shopify Functions are available across Shopify Plus and standard plans, powering Discounts, Bundles (Cart Transform), Validations, and Delivery/Payment Customizations.',
@@ -1112,13 +1100,13 @@ Key APIs Supported:
       },
       {
         heading: 'The Function Execution Lifecycle: Input Query -> Wasm -> Output Result',
-        body: `Every Shopify Function follows an immutable 3-step execution pipeline:
-1. GraphQL Input Query (\`run.graphql\`):
-   You write a GraphQL query declaring the exact data your function needs (e.g. cart lines, customer tags, order total).
-2. WebAssembly Execution (\`run.ts\` or \`run.rs\`):
-   Shopify feeds the JSON result of your input query into your compiled Wasm binary. Your code executes in an isolated sandbox with zero network calls allowed.
-3. Structured Output (\`run.json\`):
-   Your code returns a structured instruction payload (e.g., "Apply 15% discount to Line Item #2"). Shopify’s core engine applies the instructions immediately.`,
+        body: `Every Shopify Function \`run\` target follows a 3-step execution pipeline:
+1. GraphQL Input Query (\`src/*.graphql\`, e.g. \`cart_lines_discounts_generate_run.graphql\`):
+   You write a GraphQL query declaring the exact data your function needs (e.g. cart lines, customer \`numberOfOrders\`, order total, or configuration metafields).
+2. WebAssembly Execution (\`src/*.ts\` or \`src/*.rs\`):
+   Shopify feeds the JSON result of your input query into your compiled Wasm binary. \`run\` targets execute in an isolated sandbox with no network calls (optional \`fetch\` targets can perform network calls when needed).
+3. Structured Output (\`FunctionResult\`):
+   Your code returns a structured operations payload (e.g., \`productDiscountsAdd\`). Shopify’s core engine applies the instructions immediately.`,
         callout: {
           type: 'tip',
           text: 'Functions are pure, deterministic functions: given the exact same input query, they always produce the exact same output result.',
@@ -1127,23 +1115,23 @@ Key APIs Supported:
       {
         heading: 'Setting Up the Rust & JavaScript Toolchains with Javy Compiler',
         body: `Shopify Functions can be authored in Rust or TypeScript/JavaScript:
-• The Rust Toolchain:
-  Provides the smallest Wasm binaries (< 50KB) and highest raw computational speed. Requires \`cargo\` and \`wasm32-wasi\` target.
-• The TypeScript Toolchain with Javy:
-  Shopify created Javy (an embedded QuickJS WebAssembly compiler). You write standard TypeScript, and Javy compiles it into a lightweight, fully compliant Wasm binary!
+• The Rust Toolchain (Recommended):
+  Provides the smallest Wasm binaries (< 50KB) and lowest instruction counts, avoiding instruction-limit ceilings on large carts. Compiles with \`cargo build --target=wasm32-unknown-unknown --release\`.
+• The TypeScript/JavaScript Toolchain with Javy:
+  Shopify created Javy (an embedded QuickJS WebAssembly compiler). You write standard TypeScript or JavaScript, and Javy compiles it into a Wasm binary—great for rapid iteration, though it hits instruction limits sooner than Rust.
 Running Function Tests:
-Use the \`shopify app function run\` CLI command to feed mock JSON inputs into your function and inspect stdout output locally.`,
-        code: `# Scaffold a new Shopify Function via CLI
-shopify app generate extension --template product-discount
+Use \`shopify app function run --input=input.json --export=<export_name>\` to feed mock JSON inputs into your function and inspect stdout output locally.`,
+        code: `# Scaffold a new Unified Discount Function via CLI
+shopify app generate extension --template discount --flavor typescript --name volume-discount
 
 # Navigate into function directory
 cd extensions/volume-discount
 
-# Build and compile TypeScript into WebAssembly via Javy
-npm run build
+# Build and compile into WebAssembly
+shopify app function build
 
 # Test function locally using mock input JSON
-shopify app function run < input.json`,
+shopify app function run --input=input.json --export=cart-lines-discounts-generate-run`,
         language: 'bash',
       }
     ],
@@ -1168,8 +1156,8 @@ shopify app function run < input.json`,
     title: 'Building Custom Discount Functions: Volume Tiered & BOGO Pricing',
     estimatedMinutes: 55,
     objectives: [
-      'Scaffold a Product Discount Function using `shopify app generate extension --template product-discount`',
-      'Write business logic for volume-based tiered discounts (Buy 3 get 10%, Buy 5 get 20%)',
+      'Scaffold a Unified Discount Function using `shopify app generate extension --template discount`',
+      'Write business logic for volume-based tiered discounts using the `cart.lines.discounts.generate.run` target',
       'Compile and test Function logic using the Shopify Function Runner CLI',
       'Deploy the function and activate it in the Shopify Merchant Admin Discounter UI',
     ],
@@ -1183,14 +1171,14 @@ shopify app function run < input.json`,
     },
     sections: [
       {
-        heading: 'Scaffolding a Product Discount Function via Shopify CLI',
-        body: `Creating a custom discount function:
-1. Run \`shopify app generate extension --template product-discount\`.
+        heading: 'Scaffolding a Unified Discount Function via Shopify CLI',
+        body: `Creating a custom discount function with the unified Discount Function API:
+1. Run \`shopify app generate extension --template discount --flavor typescript --name volume-discount\`.
 2. Inspect the generated directory structure:
-   - \`src/run.graphql\`: Defines what cart data is requested from Shopify.
-   - \`src/run.ts\`: Contains the business logic.
-   - \`shopify.extension.toml\`: Extension configuration and metadata.
-3. Configure the GraphQL Input: Declare which cart line fields are needed (quantity, variant ID, price).`,
+   - \`src/cart_lines_discounts_generate_run.graphql\`: Defines what cart and discount class data is requested from Shopify.
+   - \`src/cart_lines_discounts_generate_run.ts\`: Contains the \`cartLinesDiscountsGenerateRun\` business logic.
+   - \`shopify.extension.toml\`: Declares \`api_version = "2026-10"\` and targets (\`cart.lines.discounts.generate.run\`, \`cart.delivery-options.discounts.generate.run\`).
+3. Configure the GraphQL Input: Declare which cart line fields and \`discount.discountClasses\` are needed.`,
         callout: {
           type: 'shopify',
           text: 'Functions can read Merchant Configuration stored in metafields, allowing store managers to configure discount percentages directly in the Admin UI.',
@@ -1202,8 +1190,22 @@ shopify app function run < input.json`,
 • Buy 3+ items: Get 10% off.
 • Buy 5+ items: Get 20% off.
 The Function evaluates the total eligible quantity across all cart line items and builds a target discount array.`,
-        code: `// Production Shopify Function: Volume Tiered Discount Logic (TypeScript)
-export function run(input) {
+        code: `// Unified Discount Function (2026-10): Volume Tiered Discount Logic
+import {
+  DiscountClass,
+  ProductDiscountSelectionStrategy,
+} from '../generated/api';
+
+export function cartLinesDiscountsGenerateRun(input) {
+  if (!input.cart.lines.length) {
+    return { operations: [] };
+  }
+
+  const hasProductClass = input.discount.discountClasses.includes(DiscountClass.Product);
+  if (!hasProductClass) {
+    return { operations: [] };
+  }
+
   const totalQuantity = input.cart.lines.reduce((sum, line) => sum + line.quantity, 0);
 
   let discountPercentage = 0;
@@ -1214,24 +1216,30 @@ export function run(input) {
   }
 
   if (discountPercentage === 0) {
-    return { discountApplicationStrategy: 'FIRST', discounts: [] };
+    return { operations: [] };
   }
 
-  const targets = input.cart.lines.map(line => ({
-    cartLine: { id: line.id }
+  const targets = input.cart.lines.map((line) => ({
+    cartLine: { id: line.id },
   }));
 
   return {
-    discountApplicationStrategy: 'FIRST',
-    discounts: [
+    operations: [
       {
-        targets,
-        value: {
-          percentage: { value: discountPercentage }
+        productDiscountsAdd: {
+          candidates: [
+            {
+              targets,
+              value: {
+                percentage: { value: discountPercentage.toFixed(1) },
+              },
+              message: \`Volume Savings: \${discountPercentage}% Off (\${totalQuantity} items)\`,
+            },
+          ],
+          selectionStrategy: ProductDiscountSelectionStrategy.First,
         },
-        message: \`Volume Savings: \${discountPercentage}% Off (\${totalQuantity} items)\`
-      }
-    ]
+      },
+    ],
   };
 }`,
         language: 'javascript',
@@ -1264,16 +1272,16 @@ export function run(input) {
       }
     ],
     mistakes: [
-      'Returning empty objects instead of the exact typed schema for `FunctionRunResult`.',
-      'Not handling multiple discount targets when orders qualify for multiple rules.',
+      'Returning the legacy `discounts` / `discountApplicationStrategy` shape instead of `{ operations: [{ productDiscountsAdd: ... }] }` in the Unified Discount API.',
+      'Forgetting to check `input.discount.discountClasses` before returning `productDiscountsAdd` or `orderDiscountsAdd` operations.',
     ],
     checklist: [
-      'Built a functioning Product Discount Function.',
-      'Verified logic with local mock input using `shopify app function test`.',
+      'Built a functioning Unified Discount Function (`--template discount`).',
+      'Verified logic with local mock input using `shopify app function run`.',
       'Confirmed the discount banner renders in the checkout summary.',
     ],
     furtherReading: [
-      { title: 'Product Discount Functions API', url: 'https://shopify.dev/docs/api/functions/reference/product-discounts' },
+      { title: 'Discount Function API Reference', url: 'https://shopify.dev/docs/api/functions/latest/discount' },
     ],
   },
   {
@@ -1304,16 +1312,16 @@ Payment Customization Capabilities:
 • Hide Payment Method: Hide Cash on Delivery if the order total exceeds $200 or if the customer has a history of high return rates.
 • Re-Order Payment Methods: Move accelerated wallets (Shop Pay) to the top position for mobile users.
 • Rename Methods: Dynamically rename a gateway (e.g. "Bank Transfer - 5% Surcharge").`,
-        code: `// Production Payment Customization Function: Hide COD for Large Orders
-export function run(input) {
+        code: `// Payment Customization Function (2026-10): Hide COD for Large Orders
+export function cartPaymentMethodsTransformRun(input) {
   const cartTotal = parseFloat(input.cart.cost.totalAmount.amount);
   const HIDE_THRESHOLD = 200.0;
 
   if (cartTotal <= HIDE_THRESHOLD) {
-    return { operations: [] }; // No mutations needed
+    return { operations: [] };
   }
 
-  const codPaymentMethod = input.paymentMethods.find(method => 
+  const codPaymentMethod = input.paymentMethods.find((method) =>
     method.name.toLowerCase().includes('cash on delivery')
   );
 
@@ -1324,11 +1332,11 @@ export function run(input) {
   return {
     operations: [
       {
-        hide: {
-          paymentMethodId: codPaymentMethod.id
-        }
-      }
-    ]
+        paymentMethodHide: {
+          paymentMethodId: codPaymentMethod.id,
+        },
+      },
+    ],
   };
 }`,
         language: 'javascript',
@@ -1357,19 +1365,25 @@ export function run(input) {
       },
       {
         heading: 'Halting Checkout Progression with Native Localized Error Messages',
-        body: `When a validation condition fails, return clear, helpful feedback:
+        body: `When a validation condition fails, return clear, helpful feedback using \`validationAdd\`:
 • Error Structure:
 \`\`\`json
 {
-  "errors": [
+  "operations": [
     {
-      "localizedMessage": "Wholesale orders require a minimum order value of $500.00.",
-      "target": "cart"
+      "validationAdd": {
+        "errors": [
+          {
+            "message": "Wholesale orders require a minimum order value of $500.00.",
+            "target": "$.cart"
+          }
+        ]
+      }
     }
   ]
 }
 \`\`\`
-• Customer Experience: Shopify renders a native, accessible error banner at the top of checkout, clearly communicating the requirement without confusing technical jargon.`,
+• Customer Experience: Shopify renders a native, accessible error banner at the top of checkout (or inline on a targeted field), clearly communicating the requirement without confusing technical jargon.`,
         callout: {
           type: 'shopify',
           text: 'Cart validation errors appear natively in Shopify’s checkout interface and support multi-language translations.',
@@ -1386,8 +1400,8 @@ export function run(input) {
       'Tested Cart Validation displaying custom error alerts on checkout.',
     ],
     furtherReading: [
-      { title: 'Payment Customization Functions Reference', url: 'https://shopify.dev/docs/api/functions/reference/payment-customization' },
-      { title: 'Delivery Customization Functions Reference', url: 'https://shopify.dev/docs/api/functions/reference/delivery-customization' },
+      { title: 'Payment Customization Functions Reference', url: 'https://shopify.dev/docs/api/functions/latest/payment-customization' },
+      { title: 'Delivery Customization Functions Reference', url: 'https://shopify.dev/docs/api/functions/latest/delivery-customization' },
     ],
   },
 

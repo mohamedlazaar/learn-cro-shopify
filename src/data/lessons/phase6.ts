@@ -343,7 +343,7 @@ High-converting desktop and tablet headers display an expanded, prominent search
       'Instrument GA4 `search` and `view_search_results` custom events.',
     ],
     furtherReading: [
-      { title: 'Algolia: State of Ecommerce Search 2024', url: 'https://www.algolia.com' },
+      { title: 'Algolia: Ecommerce Search & Discovery', url: 'https://www.algolia.com' },
     ],
   },
   {
@@ -368,16 +368,16 @@ High-converting desktop and tablet headers display an expanded, prominent search
     sections: [
       {
         heading: 'Shopify Native Predictive Search API',
-        body: `Shopify provides a built-in predictive search endpoint: \`/search/suggest.json?q={query}&resources[type]=product,collection,page,article&resources[options][fields]=title,product_type,variants.title\`.
-It returns structured JSON in under 80ms, eliminating the need for expensive third-party search apps for most catalogs.`,
+        body: `Shopify provides a built-in, locale-aware predictive search endpoint: \`/{locale}/search/suggest.json?q={query}&resources[type]=product,collection,page,article\` (or \`/{locale}/search/suggest?q={query}&section_id=predictive-search\` to return server-rendered Liquid HTML directly).
+It returns structured JSON in under 80ms, eliminating the need for expensive third-party search apps for most catalogs. Note that \`resources[options][fields]\` is deprecated—predictive search searches all product fields automatically.`,
       },
       {
-        heading: 'AI-Powered Semantic Search & Generative Engine Optimization (GEO)',
+        heading: 'AI-Powered Semantic Search, GEO & Agentic Commerce Discovery',
         body: `Keyword-matching search fails when shoppers search conversational intent (e.g., "outfit for rainy wedding in Scotland" or "running shoes with wide toe box").
-Modern Shopify Semantic Search & AI Discovery:
+Modern Shopify Semantic Search & Agentic Discovery:
 • Vector-Based Semantic Search: Available natively via Shopify Search & Discovery. It maps customer search terms to high-dimensional product vector embeddings, understanding context, synonyms, and intent rather than exact keyword substrings.
-• Generative Engine Optimization (GEO): As AI agents (ChatGPT Search, Perplexity, Google AI Overviews) increasingly drive commercial buying decisions, your theme must provide crystal-clear JSON-LD structured data (Product, Offer, AggregateRating, MerchantReturnPolicy) and semantic HTML headings so AI crawlers correctly parse and recommend your catalog.
-• Conversational Search Conversion: Shoppers using intent-based semantic search convert at 3.8x the rate of standard category browsers.`,
+• Generative Engine Optimization (GEO): As AI assistants (ChatGPT, Copilot, Gemini, Perplexity) increasingly drive product discovery, your theme must expose clean JSON-LD structured data (Product, Offer, AggregateRating, MerchantReturnPolicy) and semantic HTML headings so crawlers parse your catalog accurately.
+• Agentic Commerce (Shopify Catalog, Shop MCP & UCP): AI agents now discover products, build carts, and initiate checkout through **Shop MCP** (Shopify's hosted MCP server) and the open **Universal Commerce Protocol (UCP)** co-developed with Google. Merchants manage agent-facing store facts under **Sales channels › Agentic** in Shopify Admin—making clean metafields, product taxonomy, and transparent return/shipping policies essential for "agent-readiness."`,
         callout: {
           type: 'shopify',
           text: 'Enabling Semantic Search in the Shopify Search & Discovery app reduces zero-result searches by up to 45% without needing third-party search indexes.',
@@ -417,7 +417,8 @@ class PredictiveSearch {
     this.abortController = new AbortController();
 
     try {
-      const url = \`/search/suggest.json?q=\${encodeURIComponent(query)}&resources[type]=product&resources[limit]=4\`;
+      const root = window.Shopify?.routes?.root || '/';
+      const url = \`\${root}search/suggest.json?q=\${encodeURIComponent(query)}&resources[type]=product&resources[limit]=4\`;
       const res = await fetch(url, { signal: this.abortController.signal });
       const data = await res.json();
       this.renderResults(data.resources.results.products);
@@ -456,7 +457,8 @@ class PredictiveSearch {
       'Display thumbnail, title, price, and stock status in predictive results.',
     ],
     furtherReading: [
-      { title: 'Shopify Help: Predictive Search API', url: 'https://shopify.dev/docs/api/ajax/reference/predictive-search' },
+      { title: 'Shopify Dev: Predictive Search API Reference', url: 'https://shopify.dev/docs/api/ajax/reference/predictive-search' },
+      { title: 'Shopify Dev: Universal Commerce Protocol (UCP)', url: 'https://shopify.dev/docs/agents/ucp' },
     ],
   },
   {
@@ -657,7 +659,7 @@ The modern CRO standard is a flattened, visual 2-level architecture with horizon
         body: `Launching an A/B test with a silent JavaScript bug or broken "Add to Cart" listener can cost a $10M store tens of thousands of dollars in lost orders in a single afternoon.
 Manual QA is prone to human error: testing in only one browser, forgetting to clear cookies, or failing to check checkout step transitions.
 
-Automated end-to-end testing with Playwright validates both Variant A (Control) and Variant B (Treatment) across Chromium, WebKit (iOS Safari), and Firefox in under 60 seconds before deployment.`,
+Automated end-to-end testing with Playwright validates both Variant A (Control) and Variant B (Treatment) across Chromium, WebKit (iOS Safari), and Firefox in under 60 seconds before deployment—whether you are testing native **Shopify Rollouts** server-side experiments or custom edge-injected variants.`,
       },
       {
         heading: 'Writing a Playwright A/B Spec',
@@ -690,7 +692,7 @@ test.describe('A/B Test: Sticky Mobile ATC Verification', () => {
     });
 
     expect(dataLayerPush).toBeDefined();
-    expect(dataLayerPush.experiment_id).toBe('exp_sticky_atc_2024');
+    expect(dataLayerPush.experiment_id).toBe('exp_sticky_atc_2026');
     expect(dataLayerPush.variant).toBe('variant_b');
   });
 });`,
@@ -733,8 +735,8 @@ test.describe('A/B Test: Sticky Mobile ATC Verification', () => {
     sections: [
       {
         heading: 'The Collapse of Client-Side Tracking',
-        body: `Apple’s Intelligent Tracking Prevention (ITP) caps third-party cookies at 24 hours, and privacy-focused browsers (Brave, Firefox, Safari) actively block third-party analytics scripts (gtm.js, fbevents.js).
-If your A/B test relies purely on client-side tracking, **up to 30% of your conversions will go untracked**, producing corrupted sample ratios and invalid statistical significance.`,
+        body: `Apple’s Intelligent Tracking Prevention (ITP) and Firefox block third-party cookies by default, Chrome relies on a user-choice model (having retired most Privacy Sandbox APIs), and privacy-focused extensions actively block third-party analytics scripts (\`gtm.js\`, \`fbevents.js\`).
+If your A/B test relies purely on client-side tracking, **up to 30% of your conversions can go untracked**, producing corrupted sample ratios and invalid statistical significance. Additionally, EEA/UK stores must enforce **Google Consent Mode v2** (\`ad_storage\`, \`analytics_storage\`, \`ad_user_data\`, \`ad_personalization\`) via Shopify's Customer Privacy API and Web Pixels.`,
       },
       {
         heading: 'First-Party Server-Side Tagging Architecture',
@@ -777,11 +779,9 @@ If your A/B test relies purely on client-side tracking, **up to 30% of your conv
     sections: [
       {
         heading: 'The Power of Decoupling Code from Releases',
-        body: `In traditional Shopify development, shipping an experiment means duplicating a theme or modifying live Liquid code. If the variant causes an unexpected bug, rolling back requires an emergency Git revert and theme publish.
-
-With feature flags, the code for both variants is already shipped. The flag evaluates dynamically at runtime:
+        body: `For native Shopify theme, discount, catalog, and checkout & accounts tests, **Shopify Rollouts** (with Admin GraphQL \`rollouts\`/\`rollout(id:)\` and \`rollouts/*\` webhooks in API \`2026-10\`) handles server-side, flicker-free traffic splitting natively. For Hydrogen/headless storefronts or multi-surface product experiments, feature flags decouple deployment from release—the code for both variants is already shipped and evaluates dynamically at runtime:
 \`if (flags.isEnabled('new_checkout_flow', userContext)) { ... }\`
-If an anomaly is detected, an engineer can flip the flag to off in 1 second via the GrowthBook or LaunchDarkly dashboard, immediately protecting store revenue.`,
+If an anomaly is detected, an engineer can flip the flag off in 1 second via the GrowthBook or LaunchDarkly dashboard, immediately protecting store revenue.`,
       },
       {
         heading: 'Edge Feature Flag Evaluation',
@@ -872,7 +872,7 @@ If Chi² > 3.841 (for 1 degree of freedom, p < 0.05), SRM is present. Never make
       {
         heading: 'The Silent Killer: App Bloat Creep',
         body: `A Shopify store often launches with a blazing Lighthouse score of 92. Over the next 12 months, marketing installs a reviews app, a wishlist app, a popup app, and 4 marketing tracking pixels.
-Lighthouse score craters to 28, LCP climbs to 5.4s, and mobile CVR drops by 25%. Nobody noticed because the degradation happened 100 milliseconds at a time.`,
+Lighthouse score craters to 28, LCP climbs to 5.4s (well past the 2.5s target), INP degrades past 200ms (FID was retired in March 2024), and mobile CVR drops by 25%. Modern Shopify apps must use lightweight **theme app extensions** (app embed blocks) and **Web Pixels** rather than legacy ScriptTag API injections (which errored on creation Oct 1, 2026 and stop injecting Mar 1, 2027).`,
       },
       {
         heading: 'Enforcing Lighthouse CI in GitHub Actions',
@@ -885,10 +885,10 @@ jobs:
   lighthouse:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - name: Run Lighthouse CI
         run: |
-          npm install -g @lhci/cli@0.13.x
+          npm install -g @lhci/cli@0.14.x
           lhci autorun --collect.url=https://preview-store.myshopify.com
         env:
           LHCI_GITHUB_APP_TOKEN: \${{ secrets.LHCI_TOKEN }}`,
@@ -1088,8 +1088,8 @@ When you demonstrate that your $15,000 optimization engagement created $1,200,00
 Here is the definitive architecture map every senior Shopify CRO engineer uses:
 1. Layer 1 — Edge-Cached Server Liquid (Homepage, Collection, PDP Initial Paint): Responsible for sub-2.0s Largest Contentful Paint (LCP), semantic HTML5 structure, SEO metadata, and zero-JavaScript initial render of above-the-fold product media and pricing.
 2. Layer 2 — AJAX Cart & Section Rendering API (PDP Variant Switching, Slide-Out Cart Drawer, Faceted Filtering): Allows you to mutate cart state via POST /cart/add.js and simultaneously request fresh server-rendered HTML fragments (?sections=cart-drawer,cart-icon-bubble) in a single HTTP roundtrip without reloading the page.
-3. Layer 3 — Shopify Functions (Wasm Back-End Logic for Discounts, Shipping & Cart Validation): Executes compiled logic directly inside Shopify's checkout engine in under 5ms. Powers automatic tiered volume discounts, free gift injection rules, payment method hiding, and delivery rate sorting without messy discount codes.
-4. Layer 4 — Checkout UI Extensions & Web Pixels API (Checkout, Thank You & Order Status Pages): Runs in a secure sandboxed Web Worker to render custom trust seals, delivery date pickers, 1-click upsells, and privacy-compliant server/client telemetry.`,
+3. Layer 3 — Shopify Functions (Wasm Back-End Logic for Discounts, Shipping & Cart Validation): Executes compiled logic directly inside Shopify's checkout engine in under 5ms. Now that legacy Shopify Scripts stopped executing on June 30, 2026, the unified **Discount Function API** (\`cart.lines.discounts.generate.run\` and \`cart.delivery-options.discounts.generate.run\`) and related Functions power automatic tiered volume discounts, free gift injection rules, payment method hiding, and delivery rate sorting without messy discount codes.
+4. Layer 4 — Checkout UI Extensions & Web Pixels API (Checkout, Thank You & Order Status Pages): Built with **Preact and Polaris web components** (\`<s-banner>\`, \`<s-text>\`, \`<s-stack>\`) since API \`2025-10\` (current \`2026-10\`), these run in a secure sandboxed Web Worker to render custom trust seals, delivery date pickers, 1-click upsells, and privacy-compliant telemetry—completely replacing retired \`checkout.liquid\` and Thank-you/Order-status "Additional scripts" (sunset Aug 26, 2026 for Non-Plus).`,
         callout: {
           type: 'shopify',
           text: 'Architectural Golden Rule: Never compute discounts or shipping rules in client-side theme JavaScript. Always use Shopify Functions so the exact same pricing rules are enforced natively inside Shop Pay, Apple Pay, and Checkout.',
@@ -1160,7 +1160,7 @@ To make this rock-solid from the Cart Drawer all the way through Checkout:
 1. Store the threshold values in a global shop metafield (shop.metafields.cro.reward_tiers.value) so merchandisers can update thresholds in one place.
 2. Render the visual progress bar in cart-drawer.liquid using cart.total_price.
 3. Read the exact same metafield inside your Product/Order Discount Shopify Function so the 15% discount triggers automatically the instant cart subtotal crosses $125—with zero promo code typing required.
-4. Mirror the progress bar inside Checkout using a React Checkout UI Extension mounted at purchase.checkout.block.render so shoppers who jump straight to Checkout via Shop Pay or Apple Pay still see how close they are to the reward.`,
+4. Mirror the progress bar inside Checkout using a Preact + Polaris web components Checkout UI Extension (\`@shopify/ui-extensions/preact\`) mounted at \`purchase.checkout.block.render\` so shoppers who jump straight to Checkout via Shop Pay or Apple Pay still see how close they are to the reward.`,
         code: `{% comment %} snippets/cart-reward-tiers.liquid — Driven by Shop Metafields {% endcomment %}
 {% assign tier_shipping_cents = 7500 %}
 {% assign tier_discount_cents = 12500 %}
@@ -1204,7 +1204,7 @@ To make this rock-solid from the Cart Drawer all the way through Checkout:
     ],
     furtherReading: [
       { title: 'Shopify Dev: Bundled Section Rendering API', url: 'https://shopify.dev/docs/api/ajax/reference/cart#bundled-section-rendering' },
-      { title: 'Shopify Dev: Discount Functions Architecture', url: 'https://shopify.dev/docs/apps/selling-strategies/discounts/experience' },
+      { title: 'Shopify Dev: Discount Function API', url: 'https://shopify.dev/docs/api/functions/2026-01/discount' },
     ],
   },
   {
@@ -1401,7 +1401,7 @@ Suddenly, the brand goes from losing $4 per order to generating +$16.00 in first
    - Shows a sticky footer with estimated shipping, clear subtotal, primary Checkout CTA displaying a lock icon, and accelerated wallet badges.
 2. Shopify One-Page Checkout & Post-Purchase:
    - Branded header matching storefront typography and colors (prevents jarring redirect anxiety).
-   - Checkout UI Extension displaying verified customer guarantee + delivery date estimate.
+   - Checkout UI Extension (built with Preact + Polaris web components and configured in the unified Checkout and Accounts editor) displaying a verified customer guarantee + delivery date estimate.
    - 1-Click Post-Purchase Offer (between payment confirmation and Thank You page) offering a 20% discount on a refill or complementary item without re-entering payment info.`,
         callout: {
           type: 'warning',
@@ -1449,7 +1449,7 @@ Suddenly, the brand goes from losing $4 per order to generating +$16.00 in first
 
 The exam assesses 5 core pillars:
 1. **Funnel Economics & Statistical Rigor:** MDE, sample sizing, two-tailed z-tests, SRM diagnosis, and RPS formulas.
-2. **Shopify Technical Architecture:** Liquid templates, Web Pixels API, Ajax Cart API, Section Rendering API, and Shopify Functions.
+2. **Shopify Technical Architecture:** Liquid templates (Horizon theme blocks), Web Pixels API, Ajax Cart API, Bundled Section Rendering API, Shopify Functions, Preact Checkout UI Extensions, Rollouts experiments, and Agentic Commerce readiness (UCP/Shop MCP).
 3. **Ergonomics & Performance:** Thumb-zone design, mobile checkout friction, Core Web Vitals (LCP, CLS, INP), and Lighthouse CI.
 4. **Behavioral Psychology & Copy:** Anchoring, Decoy pricing, loss aversion, risk reversal, and ethical persuasion.
 5. **Program Management & Executive Strategy:** 90-day roadmaps, ICE prioritization, post-mortems, and annualized ROI presentation.`,

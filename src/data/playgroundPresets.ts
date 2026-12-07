@@ -146,6 +146,7 @@ if (primaryBtn && stickyBar) {
     title: 'Free Shipping Progress Bar',
     description: 'Dynamic free shipping threshold progress bar calculating remaining spend to unlock free delivery.',
     liquid: `<!-- Free Shipping Threshold Component -->
+{% comment %} Note: Playground mock uses shop.free_shipping_threshold; in production themes use settings.free_shipping_threshold | times: 100 {% endcomment %}
 {% assign threshold = shop.free_shipping_threshold %}
 {% assign current = cart.total_price %}
 {% assign remaining = threshold | minus: current %}
@@ -303,5 +304,92 @@ updateUI();`,
   color: #94a3b8;
 }`,
     js: `// Reassurance component ready for Liquid template embed`,
+  },
+  {
+    id: 'agent-ready-pdp-jsonld',
+    title: 'Agent-Ready PDP Structured Data & Card',
+    description: 'Clean Product JSON-LD schema for AI shopping agents (Shopify Catalog / Shop MCP / UCP) paired with a high-clarity PDP reassurance card.',
+    liquid: `<!-- Agent-Ready PDP Card + Structured Data -->
+<div class="agent-pdp-card">
+  <div class="agent-pdp-badge">🤖 Agent &amp; Search Ready • In Stock</div>
+  <h3 class="agent-pdp-title">{{ product.title }}</h3>
+  <p class="agent-pdp-price">{{ product.price | money }}</p>
+  <ul class="agent-pdp-specs">
+    <li><strong>Availability:</strong> In Stock — Ships in 24h</li>
+    <li><strong>Returns:</strong> 30-day prepaid returns</li>
+    <li><strong>Checkout:</strong> Shop Pay &amp; Express Wallets</li>
+  </ul>
+</div>
+
+<script type="application/ld+json" id="pdp-jsonld">
+{
+  "@context": "https://schema.org/",
+  "@type": "Product",
+  "name": "{{ product.title | escape }}",
+  "offers": {
+    "@type": "Offer",
+    "priceCurrency": "USD",
+    "price": "49.99",
+    "availability": "https://schema.org/InStock"
+  }
+}
+</script>`,
+    html: '',
+    css: `.agent-pdp-card {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  padding: 20px;
+  max-width: 420px;
+  margin: 20px auto;
+  color: #f8fafc;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.agent-pdp-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.agent-pdp-title {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.agent-pdp-price {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #818cf8;
+}
+
+.agent-pdp-specs {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: #cbd5e1;
+}`,
+    js: `// Verify JSON-LD parses cleanly for search engines and AI shopping agents
+const ldNode = document.getElementById('pdp-jsonld');
+if (ldNode) {
+  try {
+    const parsed = JSON.parse(ldNode.textContent || '{}');
+    console.log('Valid Product JSON-LD:', parsed.name, parsed.offers?.availability);
+  } catch (err) {
+    console.error('Invalid JSON-LD:', err);
+  }
+}`,
   },
 ];

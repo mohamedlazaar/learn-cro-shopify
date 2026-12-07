@@ -52,7 +52,7 @@ The Canonical Above-the-Fold Order:
 7. Reassurance Badges: 3 succinct bullet points (e.g., "Free Carbon-Neutral Shipping Over $75", "30-Day Easy Returns", "2-Year Warranty").`,
         callout: {
           type: 'shopify',
-          text: 'In Shopify themes, avoid nesting social share buttons above the buy box. Social sharing icons have a sub-0.05% click rate on commercial PDPs and introduce severe visual distraction.',
+          text: 'In Shopify themes, avoid nesting social share buttons above the buy box. Social sharing icons have a sub-0.05% click rate on commercial PDPs and introduce severe visual distraction. Also ensure your PDP uses clean structured product data, Shopify Standard Product Taxonomy, and metafields—AI shopping assistants (via Shopify Catalog, Shop MCP, and the Universal Commerce Protocol) rely on "agent-readiness" to surface and convert your products.',
         },
       },
       {
@@ -218,7 +218,8 @@ document.addEventListener('DOMContentLoaded', () => {
       'I ensure disabled/sold-out variants have clear visual slash-through styling.',
     ],
     furtherReading: [
-      { title: 'Shopify Dawn Theme: Variant Picker Implementation', url: 'https://github.com/Shopify/dawn' },
+      { title: 'Shopify Theme Architecture (Horizon & Theme Blocks)', url: 'https://shopify.dev/docs/storefronts/themes/architecture' },
+      { title: 'Shopify Dawn Theme (Legacy Reference): Variant Picker', url: 'https://github.com/Shopify/dawn' },
     ],
   },
   {
@@ -252,7 +253,7 @@ The Evolution of Trust Proof:
   - Material Certifications: Authentic third-party standards (e.g. GOTS Organic Cotton, FSC Certified, B-Corp).`,
         callout: {
           type: 'tip',
-          text: 'A quote from a credible publication ("The most comfortable boots we tested in 2025" — Wirecutter) converts up to 3x higher than 10 generic security icons.',
+          text: 'A quote from a credible publication ("The most comfortable boots we tested in 2026" — Wirecutter) converts up to 3x higher than 10 generic security icons.',
         },
       },
       {
@@ -785,7 +786,8 @@ Why Checkout Pop-ups Destroy Conversion:
         code: `// Dynamic In-Cart Cross-Sell Loader using Shopify Recommendations API
 async function loadCartCrossSells(primaryProductId: number) {
   try {
-    const res = await fetch(\`/recommendations/products.json?product_id=\${primaryProductId}&limit=2\`);
+    const root = (window as any).Shopify?.routes?.root || '/';
+    const res = await fetch(\`\${root}recommendations/products.json?product_id=\${primaryProductId}&intent=complementary&limit=2\`);
     const data = await res.json();
     const container = document.querySelector('.cart-drawer__upsells');
     
@@ -849,48 +851,57 @@ Styling Capabilities:
 • Visual Consistency: Ensuring checkout visual styling seamlessly mirrors the storefront builds customer trust and reduces checkout drop-off.`,
         callout: {
           type: 'shopify',
-          text: 'Checkout Branding is configured via GraphQL mutations or the Theme Editor checkout settings and is available to all Shopify merchants.',
+          text: 'Basic checkout colors, logo, and fonts can be configured by all merchants in the unified Checkout and accounts editor. Advanced Checkout Branding API mutations (custom fonts, radii, borders, and layout) and in-checkout UI Extensions require Shopify Plus.',
         },
       },
       {
         heading: 'Deploying Checkout UI Extensions for Delivery & Loyalty Perks',
-        body: `Checkout UI Extensions run inside a secure sandbox worker directly on Shopify’s PCI-compliant checkout infrastructure.
+        body: `Checkout UI Extensions run inside a secure sandbox worker directly on Shopify’s PCI-compliant checkout infrastructure. Since API \`2025-10\`, extensions use **Preact + Polaris web components** (\`<s-banner>\`, \`<s-stack>\`, \`<s-text>\`, \`<s-button>\`) and the global \`shopify\` object (replacing the legacy \`@shopify/ui-extensions-react\` / \`reactExtension\` model).
 Common CRO Checkout Extensions:
 • Delivery Instructions / Gift Notes: Allows customers to enter gate codes or custom gift messages without external app bloat.
-• Loyalty Points Redemption: One-click slider to apply rewards points directly to the checkout order summary.
+• Loyalty Points Redemption: One-click control to apply rewards points directly to the checkout order summary.
 • Dynamic Order Upsell: Contextual add-ons (e.g. Package Insurance or Extended Warranty) injected seamlessly into the payment step.`,
         callout: {
           type: 'tip',
-          text: 'Checkout UI Extensions render natively using Shopify Preact components, guaranteeing sub-10ms render latency.',
+          text: 'Checkout UI Extensions render natively using Preact and Polaris web components, guaranteeing sub-10ms render latency and automatic inheritance of the merchant’s checkout branding.',
         },
       },
       {
         heading: 'Writing Backend Rules with Shopify Functions (WebAssembly)',
-        body: `Shopify Functions execute backend business logic at checkout, running compiled WebAssembly (Wasm) in under 5ms:
-1. Discount Rules: Tiered spend discounts (e.g., Buy 2 get 10% off, Buy 3 get 20% off) calculated directly on the server.
+        body: `Shopify Functions execute backend business logic at checkout, running compiled WebAssembly (Wasm) in under 5ms (Rust is recommended for performance; JS/TS is supported). Legacy **Shopify Scripts** stopped executing on June 30, 2026, making Functions the sole supported path:
+1. Unified Discount Function API (\`cart.lines.discounts.generate.run\`): Combine product, order, and shipping discount classes in a single function (e.g., Buy 3+ items for 15% off).
 2. Payment Customization: Dynamically hide Cash on Delivery (COD) or Klarna for high-risk order profiles or specific geographic regions.
 3. Delivery Customization: Rename, re-order, or hide specific shipping tiers based on cart weight and delivery destination.`,
-        code: `// Shopify Function WebAssembly Discount Rule (Rust / JS Target)
-export function run(input) {
+        code: `// Shopify Function: Unified Discount Function API (2026-10)
+// Target: cart.lines.discounts.generate.run
+import { ProductDiscountSelectionStrategy } from '../generated/api';
+
+export function cartLinesDiscountsGenerateRun(input) {
   const targets = input.cart.lines
     .filter(line => line.quantity >= 3)
     .map(line => ({
-      cartLine: { id: line.id }
+      cartLine: { id: line.id, quantity: line.quantity }
     }));
 
   if (!targets.length) {
-    return { discountApplicationStrategy: 'FIRST', discounts: [] };
+    return { operations: [] };
   }
 
   return {
-    discountApplicationStrategy: 'FIRST',
-    discounts: [
+    operations: [
       {
-        targets,
-        value: {
-          percentage: { value: 15.0 } // 15% volume discount for buying 3+
-        },
-        message: 'Volume Discount: 15% Off (3+ Items)'
+        productDiscountsAdd: {
+          candidates: [
+            {
+              message: 'Volume Discount: 15% Off (3+ Items)',
+              targets,
+              value: {
+                percentage: { value: '15.0' }
+              }
+            }
+          ],
+          selectionStrategy: ProductDiscountSelectionStrategy.First
+        }
       }
     ]
   };
@@ -900,11 +911,11 @@ export function run(input) {
     ],
     mistakes: [
       'Cluttering checkout with 5 different UI extensions, slowing down the final step.',
-      'Failing to test checkout extensions in offline/mobile environments.',
+      'Failing to test checkout extensions in mobile environments or using legacy @shopify/ui-extensions-react hooks instead of Preact + Polaris web components.',
     ],
     checklist: [
-      'I understand how Checkout UI Extensions interface with the Shopify Admin.',
-      'I know the capabilities of Shopify Functions vs legacy Shopify Scripts.',
+      'I know how Checkout UI Extensions (Preact + Polaris web components) interface with the Checkout and accounts editor.',
+      'I know how the Unified Discount Function API replaces legacy Shopify Scripts (retired June 30, 2026).',
     ],
     furtherReading: [
       { title: 'Shopify Functions Overview', url: 'https://shopify.dev/docs/apps/functions' },
@@ -935,12 +946,12 @@ export function run(input) {
         body: `A critical skill for any CRO specialist is knowing where Shopify’s technical boundaries lie:
 
 • Shopify Standard (Basic, Shopify, Advanced):
-  - Checkout is completely sandboxed. You CANNOT execute custom JavaScript, modify checkout DOM structure, or install custom Checkout UI Extensions.
-  - Customization is strictly limited to: Colors, logo, fonts via Checkout Branding, and native Shopify app integrations.
+  - In-checkout steps are sandboxed. You CANNOT execute custom JavaScript, modify checkout DOM structure, or install in-checkout UI Extensions (\`purchase.checkout.*\`) or use the Checkout Branding API.
+  - Customization is limited to: Basic logo, colors, and fonts in the unified Checkout and accounts editor, native Shopify Functions from public apps, and **Thank-you / Order-status UI Extensions** + **Web Pixels** (available on all plans; legacy "Additional scripts" stopped running Aug 26, 2026).
 
-• Shopify Plus ($2,300+/month):
-  - Full access to Checkout UI Extensions, Post-Purchase Extensions, and Shopify Functions (Wasm).
-  - Ability to customize the order summary, delivery tiers, payment methods, and Thank You page.`,
+• Shopify Plus (enterprise tier):
+  - Full access to in-checkout UI Extensions (\`purchase.checkout.*\`), advanced Checkout Branding API, Post-Purchase Extensions, and custom-built Shopify Functions (Wasm).
+  - Legacy \`checkout.liquid\` and Additional Scripts were fully sunset on August 28, 2025—all Plus stores now run on Checkout Extensibility.`,
         callout: {
           type: 'warning',
           text: 'Never promise a non-Plus client that you will add custom fields or custom upsell sliders to the Shopify checkout steps. It is technically impossible without Plus.',
@@ -988,7 +999,7 @@ async function saveCartOrderNote(instructionsText: string) {
       }
     ],
     mistakes: [
-      'Promising a non-Plus client custom form fields inside checkout.myshopify.com.',
+      'Promising a non-Plus client custom form fields inside Shopify’s hosted checkout.',
       'Over-customizing checkout on Plus stores to the point of breaking one-click Shop Pay flows.',
     ],
     checklist: [
@@ -1040,7 +1051,7 @@ Strategic Elements to Include:
 • Real-Time Carrier Tracking Widget: Embed carrier tracking status directly on the page so customers never have to leave your store to visit third-party courier websites.`,
         callout: {
           type: 'shopify',
-          text: 'With Checkout UI Extensions, you can embed referral widgets and live tracking blocks natively onto the Shopify Order Status page.',
+          text: 'Both Plus and non-Plus stores can customize the Thank You page with Checkout UI Extensions (purchase.thank-you.block.render) and the Order Status page with Customer Account UI Extensions (customer-account.order-status.block.render). Legacy "Additional scripts" stopped executing on Aug 26, 2026.',
         },
       },
       {
@@ -1050,22 +1061,42 @@ Strategic Elements to Include:
 Why This Matters for CRO:
 • Attribution Verification: Reconciles attribution gaps between GA4, Meta Ads, and TikTok Ads.
 • Qualitative Friction Mining: Answers to the "hesitation" question provide exact hypotheses for your next PDP A/B test!`,
-        code: `// Lightweight 1-Question Post-Purchase Survey Dispatcher
-function submitPostPurchaseFeedback(orderId: string, attributionChannel: string) {
-  fetch('https://api.yourstore.com/surveys/post-purchase', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      orderId,
-      heardFrom: attributionChannel,
-      submittedAt: new Date().toISOString()
-    })
-  }).then(() => {
-    const surveyContainer = document.querySelector('.post-purchase-survey');
-    if (surveyContainer) {
-      surveyContainer.innerHTML = '<p class="thank-you-msg">✓ Thank you! Your feedback helps us improve.</p>';
-    }
-  });
+        code: `// Thank-You Page 1-Question Survey (Checkout UI Extension — Preact + Polaris Web Components)
+// Target: purchase.thank-you.block.render (API 2026-10)
+import '@shopify/ui-extensions/preact';
+import { render } from 'preact';
+import { useState } from 'preact/hooks';
+
+export default async () => {
+  render(<PostPurchaseSurvey />, document.body);
+};
+
+function PostPurchaseSurvey() {
+  const [submitted, setSubmitted] = useState(false);
+  const orderId = shopify.orderConfirmation?.value?.order?.id;
+
+  async function submitAttribution(channel: string) {
+    await fetch('https://api.yourstore.com/surveys/post-purchase', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId, heardFrom: channel, submittedAt: new Date().toISOString() }),
+    });
+    setSubmitted(true);
+  }
+
+  if (submitted) {
+    return <s-banner tone="success">Thank you! Your feedback helps us improve.</s-banner>;
+  }
+
+  return (
+    <s-banner heading="Quick question: How did you first hear about us?">
+      <s-stack direction="inline" gap="base">
+        <s-button onClick={() => submitAttribution('tiktok')}>TikTok</s-button>
+        <s-button onClick={() => submitAttribution('google')}>Google</s-button>
+        <s-button onClick={() => submitAttribution('friend')}>Friend</s-button>
+      </s-stack>
+    </s-banner>
+  );
 }`,
         language: 'javascript',
       }
@@ -1204,7 +1235,7 @@ Modern Account Portal CRO:
 • Loyalty Points Display: Prominently highlights available rewards currency directly next to the reorder CTA.`,
         callout: {
           type: 'shopify',
-          text: 'Shopify’s "New Customer Accounts" authentication system leverages passwordless 6-digit email codes, eliminating forgotten password friction.',
+          text: 'Shopify’s Customer Accounts system (legacy accounts were deprecated Feb 26, 2026) leverages passwordless 6-digit email codes and Sign in with Shop. Adding the <shopify-account> component to your theme header (a Theme Store requirement since Jul 30, 2026) eliminates forgotten password friction.',
         },
       },
       {
@@ -1255,7 +1286,7 @@ async function reorderPastItems(orderId: string, lineItemVariants: { variantId: 
       'I know how to reduce WISMO inquiries through branded tracking.',
     ],
     furtherReading: [
-      { title: 'Shopify New Customer Accounts Overview', url: 'https://shopify.dev/docs/themes/customer-accounts' },
+      { title: 'Shopify Customer Accounts Overview', url: 'https://shopify.dev/docs/themes/customer-accounts' },
     ],
   },
   {
@@ -1420,7 +1451,7 @@ CES has been shown to be 2x more predictive of customer loyalty than CSAT!`,
         body: `Filter your analytics by survey score:
 Compare the technical characteristics of Detractors (NPS 0-6) vs Promoters (NPS 9-10):
 • Device Breakdown: Are 70% of detractors on Android devices? You likely have an input bug on mobile Chrome.
-• Browser Breakdown: Are detractors clustered on Safari iOS 16? Look for layout shifts in the cart drawer.
+• Browser Breakdown: Are detractors clustered on modern iOS Safari? Look for layout shifts in the cart drawer.
 • Geography: Are international shoppers rating shipping satisfaction poorly? Your currency or duties selector is unclear.`,
         code: `// NPS & Customer Effort Score Aggregator Engine
 interface SurveyResponse {
@@ -1898,7 +1929,8 @@ console.log(calculatePersonalizationRoi({
 Privacy Compliance Mandates:
 • Consent Before Tracking: In the EU, tracking cookies and personalization scripts cannot execute until the visitor grants explicit consent via an approved Consent Management Platform (CMP).
 • Data Minimization: Only store data necessary for improving customer experience; avoid hoarding excessive behavioral telemetry.
-• Shopify Customer Privacy API: Use Shopify’s native privacy API (\`window.Shopify.customerPrivacy\`) to query whether the visitor has consented to analytics and marketing tracking.`,
+• Consent Mode v2 & Shopify Customer Privacy API: In the EEA/UK, Google Consent Mode v2 requires four explicit signals (\`ad_storage\`, \`analytics_storage\`, \`ad_user_data\`, \`ad_personalization\`). Use Shopify’s native privacy API (\`window.Shopify.customerPrivacy\`) and Web Pixels so consent choices propagate automatically across analytics and personalization.
+• Browser Cookie Reality: While Chrome retained third-party cookies under a user-choice model (retiring most Privacy Sandbox APIs), Safari and Firefox block third-party cookies by default—making consented first-party data essential.`,
         callout: {
           type: 'warning',
           text: 'Executing personalization scripts on European visitors before consent is granted can result in catastrophic GDPR regulatory fines.',

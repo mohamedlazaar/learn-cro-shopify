@@ -267,7 +267,7 @@ Core Fields for an Enterprise CRO Backlog:
 5. Running: Live in production with active traffic allocation and statistical monitoring.
 6. Analyzed: Sample size reached, statistical significance and confidence intervals calculated.
 7. Shipped or Archived:
-   - Winner: Hardcoded cleanly into the primary Shopify theme to eliminate script overhead.
+   - Winner: Cleanly merge into the primary Shopify theme codebase (or conclude the winning treatment in Shopify Rollouts) to eliminate script overhead.
    - Loser/Inconclusive: Code archived, retrospective documented, and key behavioral learnings recorded.`,
         callout: {
           type: 'warning',
@@ -326,7 +326,7 @@ console.log('Archived Learning Record:', archivedSample);`,
       'Failing to document losses — losing tests provide crucial insights into customer preferences.',
     ],
     checklist: [
-      'I understand the 6 lifecycle states of an experiment ticket.',
+      'I understand the 7 lifecycle states of an experiment ticket.',
       'I know how to maintain an archive of past experiment learnings.',
     ],
     furtherReading: [
@@ -913,7 +913,7 @@ The 8 Essential Components of a Test Brief:
 5. Figma Design Specs: Pixel-perfect mobile and desktop mocks with responsive states.
 6. Metric Architecture: Primary, secondary, and guardrail KPIs.
 7. Statistical Parameters: Baseline rate, MDE, required sample size per arm, and minimum duration.
-8. Implementation Architecture: Client-side JS, Section Rendering API, or Edge Worker.`,
+8. Implementation Architecture: Shopify Rollouts (native server-side), Client-side JS, Section Rendering API, or Edge Worker.`,
         callout: {
           type: 'tip',
           text: 'Never accept a test brief that lacks responsive mobile Figma designs. Over 70% of Shopify store revenue happens on mobile viewports.',
@@ -1027,7 +1027,7 @@ console.log('Production Brief Ready:', briefSample.testName);`,
     title: 'Client-Side vs Server-Side vs Edge Testing',
     estimatedMinutes: 25,
     objectives: [
-      'Understand the architecture of client-side DOM manipulation vs server-side vs edge middleware testing.',
+      'Understand the architecture of client-side DOM manipulation vs native server-side (Shopify Rollouts) vs edge middleware testing.',
       'Analyze the performance implications of each testing paradigm on Shopify.',
       'Choose the right testing architecture for your store infrastructure.',
     ],
@@ -1049,17 +1049,17 @@ console.log('Production Brief Ready:', briefSample.testName);`,
 • Pros: Rapid deployment without modifying server code; non-developers can configure tests.
 • Cons: Flash of Unstyled Content (FOUC), layout shifts (CLS), script bloat, and browser ad-blocker interference.
 
-2. Server-Side Testing (Backend Engine):
-• How it works: Server templates (or Shopify Theme App Extensions) render the variant before sending HTML down the wire.
-• Pros: Zero layout flicker; 100% resilient to ad blockers; completely clean DOM.
-• Cons: Hard to bypass Shopify's global Cloudflare CDN page caching without specialized cookie-splitting headers.
+2. Server-Side Testing (Native Shopify Rollouts & Backend Engines):
+• How it works: Shopify Rollouts (available in Shopify Admin under Markets > Rollouts) natively splits buyer traffic server-side across themes, checkout & accounts configurations, discounts, and catalogs before HTML reaches the browser. Custom backend/Hydrogen apps can also evaluate feature flags server-side.
+• Pros: Zero layout flicker; 100% resilient to ad blockers; completely clean DOM; zero third-party script bloat.
+• Cons: Native Rollouts focuses on theme, catalog, discount, and checkout configuration experiments—it does not replace dedicated tools for complex price/shipping-rate experiments or granular behavioral audience targeting. Custom server-side rendering on Liquid themes requires respecting Shopify’s Cloudflare CDN edge cache.
 
-3. Edge Testing (Cloudflare Workers / Fastly VCL):
+3. Edge Testing (Cloudflare Workers / Oxygen / Fastly VCL):
 • How it works: Edge compute middleware inspects visitor cookies at the CDN edge and rewrites or routes the HTML stream before it ever touches the browser.
-• Pros: Combines the zero-flicker speed of server-side testing with the flexibility of front-end routing.`,
+• Pros: Combines zero-flicker speed with flexible routing for headless (Hydrogen 2026-10) or custom-proxied Shopify Plus storefronts.`,
         callout: {
-          type: 'tip',
-          text: 'Edge-based testing using Cloudflare Workers or Shopify Oxygen workers is the gold standard for high-volume Shopify Plus brands in 2026.',
+          type: 'shopify',
+          text: 'Use Shopify Rollouts for native, flicker-free theme and checkout & accounts A/B experiments without script bloat. Reserve third-party tools like Intelligems or Shoplift for price/shipping tests or advanced audience segmentation, and Edge Workers for headless/custom-proxied Plus architectures.',
         },
       },
       {
@@ -1076,10 +1076,12 @@ console.log('Production Brief Ready:', briefSample.testName);`,
       {
         heading: 'Choosing the Right Architecture for Your Infrastructure',
         body: `Architectural Selection Heuristics:
-• Small to Mid-Market Shopify Store (< $5M GMV):
-Use native modern Shopify experimentation tools like Intelligems or lightweight vanilla JS harnesses that leverage CSS hiding rather than global blocking scripts.
-• Enterprise Shopify Plus (> $20M GMV):
-Deploy Edge Middleware (Cloudflare Workers or Fastly) or use Shopify Theme App Extensions with Section Rendering API to maintain sub-second LCP and zero flicker.`,
+• Standard Online Store Theme & Checkout Layout Tests:
+Use native Shopify Rollouts (Markets > Rollouts) for zero-flicker, server-side A/B experiments across themes, checkout & accounts, discounts, and catalogs—or a lightweight (<1KB) vanilla JS CSS-class harness for surgical UI tests.
+• Price, Shipping-Rate & Offer Testing:
+Use specialized Shopify experimentation apps like Intelligems or Shoplift that integrate with Shopify Functions and theme/cart logic.
+• Headless (Hydrogen 2026-10) & Enterprise Custom-Proxied Shopify Plus:
+Deploy Edge Middleware (Cloudflare Workers or Shopify Oxygen) to split traffic at the edge with sub-5ms overhead and zero flicker.`,
         code: `// Edge Routing Logic Concept (Cloudflare Worker / V8 Edge Engine)
 export default {
   async fetch(request: Request): Promise<Response> {
@@ -1153,13 +1155,15 @@ export default {
 The Caching Dilemma:
 If your server attempts to conditionally render Liquid based on a server session (e.g. \`{% if customer %}\` or cookie checks), the edge cache will cache the first visitor's variant and serve it to the next 10,000 visitors!
 
-How to Bypass Cache Safely:
-1. Client-Side Hydration: The edge serves a shared, static HTML shell. A lightweight client-side script parses the visitor's local assignment and dynamically hydrates the variant.
-2. Alternate Template Query Parameters: Append \`?view=variant_b\`. Shopify caches alternate templates (\`product.variant_b.liquid\`) under distinct cache keys at the CDN edge.
-3. Section Rendering API: Dynamically fetch variant section HTML on demand via \`/products/handle?sections=pdp-hero-variant-b\`.`,
+How to Handle Caching & Checkout Limits Safely:
+1. Native Shopify Rollouts: For theme, checkout & accounts, discount, and catalog experiments, Shopify Rollouts splits traffic at Shopify's platform layer—bypassing the anonymous cache-poisoning problem automatically.
+2. Client-Side Hydration: The edge serves a shared, static HTML shell. A lightweight client-side script parses the visitor's local assignment and dynamically hydrates the variant.
+3. Alternate Template Query Parameters: Append \`?view=variant_b\`. Shopify caches alternate templates (\`product.variant_b.liquid\`) under distinct cache keys at the CDN edge.
+4. Section Rendering API: Dynamically fetch variant section HTML on demand via \`/products/handle?sections=pdp-hero-variant-b\`.
+5. Checkout & Thank-You/Order-Status Extensibility: \`checkout.liquid\` and legacy "Additional scripts" are retired (non-Plus thank-you/order-status deadline passed Aug 26, 2026). Checkout testing and customization must use **Checkout UI Extensions** (Preact + Polaris web components since API 2025-10), **Shopify Rollouts**, and **Web Pixels** + the **Customer Privacy API** for consent-aware tracking.`,
         callout: {
           type: 'shopify',
-          text: 'Never write Liquid code that depends on dynamic cookies for variant assignment. Shopify’s edge cache will ignore dynamic cookies for unauthenticated traffic.',
+          text: 'Never write Liquid code that depends on dynamic cookies for variant assignment—Shopify’s edge cache ignores dynamic cookies for unauthenticated traffic. Use Shopify Rollouts for native server-side theme/checkout splits, or client-side hydration / ?view= alternate templates.',
         },
       },
       {
@@ -1177,7 +1181,7 @@ State Persistence Architecture:
       },
       {
         heading: 'Managing App Conflicts and Third-Party DOM Collisions',
-        body: `Shopify stores frequently run 15-30 apps: subscription widgets (Recharge), review apps (Yotpo/Judge.me), translation tools, and upsell drawers.
+        body: `Shopify stores frequently run 15-30 apps: subscription widgets (Recharge), review apps (Yotpo/Judge.me), translation tools, and upsell drawers. Modern apps integrate via **Theme App Extensions** (app blocks / app embed blocks) and **Web Pixels** rather than legacy ScriptTag injections (the ScriptTag API is deprecated—mutations error since Oct 1, 2026, and storefront injection stops Mar 1, 2027).
 
 Classic DOM Collisions:
 • Mutation Conflicts: Your A/B test re-parents the primary Add-to-Cart form, causing the third-party subscription widget to crash because its hardcoded querySelector can no longer find the form.
@@ -1260,8 +1264,8 @@ The Core Harness Architecture:
 3. CSS Class Flagging: Appends a class (e.g., \`exp-001-variant-b\`) to the \`<html>\` or \`<body>\` element.
 4. Telemetry Integration: Dispatches an event into \`window.dataLayer\` for GA4 tracking.`,
         callout: {
-          type: 'tip',
-          text: 'Placing a lightweight bucket assignment script in theme.liquid `<head>` executes in less than 0.2ms with zero layout shifts.',
+          type: 'shopify',
+          text: 'Use Shopify Rollouts (Markets > Rollouts) for native theme/section/checkout splits without writing custom harness code. Use this <1KB client-side pattern when you need surgical CSS-class toggles or custom dataLayer/Web Pixel event payloads.',
         },
       },
       {
@@ -1357,8 +1361,8 @@ How Cloudflare Workers Split Traffic:
 4. If no cookie is present, it assigns the visitor via an edge cryptographic randomizer and sets an immutable \`Set-Cookie\` header on the HTTP response.
 5. Depending on the assignment, the Worker fetches either the standard template or the alternate variant template from the Shopify origin.`,
         callout: {
-          type: 'tip',
-          text: 'Edge Workers introduce less than 5ms of routing latency and eliminate 100% of client-side DOM mutation scripts.',
+          type: 'shopify',
+          text: 'For standard Online Store themes, Shopify Rollouts now delivers native server-side, flicker-free A/B tests out of the box. Reserve Edge Middleware (Cloudflare Workers / Oxygen) for Hydrogen 2026-10 headless storefronts or custom-proxied enterprise Shopify Plus architectures.',
         },
       },
       {
@@ -1473,12 +1477,12 @@ export default {
 
 1. Console Error Audit: Verify zero JavaScript exceptions across Control and Variant.
 2. Layout Stability (CLS): Measure Cumulative Layout Shift using Chrome Performance panel (must be < 0.05).
-3. Responsive Breakpoints: Verify rendering at 360px (compact mobile), 390px (iPhone 14/15), 768px (tablet), and 1440px (desktop).
+3. Responsive Breakpoints: Verify rendering at 360px (compact mobile), 390px–402px (modern iPhone / Android mobile), 768px (tablet), and 1440px (desktop).
 4. Variant Selectors: Confirm variant switching (size/color) updates price, SKU, and image galleries seamlessly.
 5. Inventory Edge Cases: Test out-of-stock, preorder, and backorder product behaviors.
 6. Cart Drawer & Checkout Transition: Add items to cart and verify progression to the Shopify checkout endpoint.
 7. Currency & Translation Compatibility: Test multi-currency selectors and translation app integrations.
-8. Telemetry Verification: Confirm dataLayer event payloads in GA4 DebugView.
+8. Telemetry Verification: Confirm dataLayer event payloads in GA4 DebugView and verify Shopify Web Pixel / Customer Privacy consent gating (including Consent Mode v2 for EEA/UK).
 9. Browser Compatibility: Test on iOS Safari, Android Chrome, and Desktop Firefox.
 10. Rollback Mechanism: Ensure the test can be disabled instantly via a single configuration flag without a full theme deployment.`,
         callout: {
@@ -1589,7 +1593,7 @@ console.log('SRM Detected Sample:', detectSRM(10050, 8420));`,
 • Target: Good = ≤ 0.1 | Needs Improvement = 0.1 - 0.25 | Poor = > 0.25.`,
         callout: {
           type: 'tip',
-          text: 'INP officially replaced FID in 2024. In ecommerce, sluggish variant switching and delayed cart drawer opens are the #1 cause of failing INP scores.',
+          text: 'INP officially replaced FID in March 2024 (FID is fully retired). In ecommerce, sluggish variant switching and delayed cart drawer opens are the #1 cause of failing INP scores. Track real-user p75 LCP, INP, and CLS directly in the Shopify Web Performance Dashboard.',
         },
       },
       {
@@ -1633,16 +1637,18 @@ if ('PerformanceObserver' in window) {
     }
   }).observe({ type: 'layout-shift', buffered: true });
 
-  // 3. Observe Interaction to Next Paint (INP)
+  // 3. Observe Interaction to Next Paint (INP) via Event Timing API
   new PerformanceObserver((entryList) => {
     for (const entry of entryList.getEntries()) {
-      const duration = entry.duration;
-      console.log('[CWV Monitor] INP Interaction Duration:', duration, 'ms', entry);
+      const eventEntry = entry as PerformanceEventTiming;
+      if (!eventEntry.interactionId) continue;
+      const duration = eventEntry.duration;
+      console.log('[CWV Monitor] Interaction Duration:', duration, 'ms', eventEntry.name);
       if (duration > 200) {
-        console.warn('[CWV Alert] Slow INP detected (>200ms) on interaction:', (entry as any).target);
+        console.warn('[CWV Alert] Slow INP interaction (>200ms):', eventEntry.target);
       }
     }
-  }).observe({ type: 'first-input', buffered: true });
+  }).observe({ type: 'event', durationThreshold: 40, buffered: true } as PerformanceObserverInit);
 }`,
         language: 'javascript',
       }
@@ -1682,15 +1688,15 @@ if ('PerformanceObserver' in window) {
       {
         heading: 'Auditing & Eliminating Third-Party Shopify App Bloat',
         body: `The primary reason Shopify themes degrade over time is app accumulation. A merchant installs 20 apps for pop-ups, spin-to-win wheels, live chat, loyalty points, and currency converters.
-Even when an app is uninstalled from the Shopify Admin, its residual \`<script>\` tags often remain orphaned inside \`theme.liquid\`!
+Legacy apps often injected orphaned \`<script>\` tags into \`theme.liquid\` or used the **ScriptTag API** (which is now deprecated—\`scriptTagCreate\`/\`scriptTagUpdate\` error since Oct 1, 2026, and Shopify stops injecting script tags into storefronts on Mar 1, 2027).
 
 The App Audit Protocol:
 1. Network Script Inventory: Filter DevTools Network by \`.js\` and sort by transfer size and execution time.
 2. Identify Duplicate Services: Many stores inadvertently run two analytics pixels, two review widgets, and three social sharing libraries simultaneously.
-3. Replace Apps with Native Liquid / Storefront API: Replace third-party apps for sticky carts, basic FAQs, and currency selectors with lightweight native Liquid components.`,
+3. Replace Apps with Native Liquid / Horizon Theme Blocks: Replace third-party apps for sticky carts, basic FAQs, and currency selectors with lightweight native Liquid or Horizon theme blocks (\`/blocks\`).`,
         callout: {
           type: 'warning',
-          text: 'Third-party storefront integrations must be deployed as Theme App Extensions (App Embeds), ensuring non-blocking asynchronous execution without modifying theme.liquid directly.',
+          text: 'Third-party storefront integrations must use Theme App Extensions (App Embeds / App Blocks) and Web Pixels rather than ScriptTags or direct theme.liquid edits—ensuring clean uninstalls and non-blocking execution.',
         },
       },
       {
@@ -1775,7 +1781,7 @@ Rules for Clean Shopify Scripts:
         body: `On a Product Detail Page, the primary product gallery image is virtually always the Largest Contentful Paint (LCP) element.
 Serving an uncompressed, desktop-resolution 2500px image to a mobile phone with a 390px viewport destroys your LCP score.
 
-Modern Liquid Responsive Image Architecture:
+Modern Liquid Responsive Image Architecture (works in Horizon theme \`/blocks\` and classic snippets alike):
 Use Shopify's native \`image_tag\` filter with responsive \`srcset\` and \`sizes\` attributes:
 • \`widths\`: Generates multiple optimized WebP/AVIF renditions (360, 540, 720, 900, 1200, 1600).
 • \`sizes\`: Informs the browser's preload scanner how much viewport width the image will occupy at different screen breakpoints.`,
@@ -1879,7 +1885,7 @@ Recommended D2C Ecommerce Performance Budget:
 • Total CSS: ≤ 50 KB gzipped.
 • Total Web Fonts: ≤ 60 KB (max 2 font files, WOFF2 only).
 • Hero Image Size (Mobile): ≤ 120 KB WebP/AVIF.
-• Time to Interactive (TTI on 4G Mobile): ≤ 3.5 seconds.`,
+• Total Blocking Time (TBT, lab proxy for INP on 4G Mobile): ≤ 200ms (and Field INP p75 ≤ 200ms).`,
         callout: {
           type: 'tip',
           text: 'A budget transforms performance from an abstract debate into an engineering requirement: "If we add this 40KB review widget, which 40KB of existing code are we deleting to stay under budget?"',
@@ -1891,7 +1897,7 @@ Recommended D2C Ecommerce Performance Budget:
 To prevent regressions:
 1. Local Bundle Auditing: Use tools like \`bundlesize\` or webpack/vite bundle analyzer in your development workflow.
 2. WebPageTest Scheduled Tests: Run automated weekly synthetic tests on a real Moto G4 device on standard 4G networks.
-3. Real User Monitoring (RUM): Inspect the Shopify Admin "Online Store Speed" dashboard and Chrome User Experience Report (CrUX) for real-world field data.`,
+3. Real User Monitoring (RUM): Inspect the Shopify Admin **Web Performance Dashboard** (which replaced the legacy single Online Store Speed score with real-user p75 LCP, INP, and CLS metrics), query the ShopifyQL \`web_performance\` dataset, and cross-check Chrome User Experience Report (CrUX) field data.`,
         callout: {
           type: 'note',
           text: 'Lab data (Lighthouse) shows potential issues under synthetic conditions; Field data (CrUX) shows what actual paying customers experience.',
@@ -1994,7 +2000,7 @@ Use \`shopify theme push --unpublished\` within GitHub Actions to deploy the PR 
 Lighthouse CI then audits the live preview URL (e.g., \`https://store.com/?preview_theme_id=14982189\`), testing real CDN response times and Liquid rendering speeds.`,
         callout: {
           type: 'warning',
-          text: 'Always append preview credentials or bypass password protection cookies in your CI audit script so Lighthouse does not test the password page!',
+          text: 'In CI/CD, use Node.js 22.12+ and Shopify CLI ≥ 3.84.0 (required since Sep 23, 2026 for password-protected storefronts; install `@shopify/cli@latest`). Authenticate with `SHOPIFY_CLI_THEME_TOKEN`, `SHOPIFY_FLAG_STORE`, and `SHOPIFY_FLAG_NO_INPUT=1`, and pass storefront password cookies so Lighthouse does not audit the password page.',
         },
       },
       {
@@ -2043,7 +2049,7 @@ module.exports = {
       'Running audits on an empty demo store that lacks realistic product images, reviews, and apps.',
     ],
     checklist: [
-      'I can configure .lighthouserc.json with strict assertions.',
+      'I can configure .lighthouserc.js with strict assertions.',
       'I know how to run LHCI in a GitHub Actions workflow.',
     ],
     furtherReading: [

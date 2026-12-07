@@ -89,7 +89,7 @@ export const CurriculumPage: React.FC = () => {
               </span>
             </div>
             <span className="cartridge-tab-sub">
-              {isArabic ? 'Liquid • Functions • Remix • Hydrogen' : 'Liquid • Checkout UI • Functions • Remix • Hydrogen'}
+              {isArabic ? 'Liquid • Functions • React Router • Hydrogen' : 'Liquid • Checkout UI • Functions • React Router • Hydrogen'}
             </span>
           </div>
         </button>
@@ -148,8 +148,8 @@ export const CurriculumPage: React.FC = () => {
           <p className="curr-hero-desc">
             {activeTrack === 'dev'
               ? isArabic
-                ? 'خارطة طريق تطبيقية تمتد على 16 أسبوعاً لإتقان كافة جوانب شوبيفاي: محرك Liquid، بنية قوالب Online Store 2.0، الحقول المخصصة Metafields، إضافات Checkout UI ودوال WebAssembly، تطبيقات Remix، وخدمات Hydrogen & Oxygen.'
-                : 'Progress through 4 interconnected engineering worlds: Liquid engine internals, Online Store 2.0 JSON architecture, Checkout UI Extensions & Rust/WASM Functions, Remix full-stack apps, and Headless Hydrogen.'
+                ? 'خارطة طريق تطبيقية تمتد على 16 أسبوعاً لإتقان كافة جوانب شوبيفاي: محرك Liquid، بنية القوالب وTheme Blocks، الحقول المخصصة Metafields، إضافات Checkout UI (Preact) ودوال WebAssembly، تطبيقات React Router، وحزمة Hydrogen & Oxygen.'
+                : 'Progress through 4 interconnected engineering worlds: Liquid engine & Theme Blocks, Online Store 2.0 JSON architecture, Preact Checkout UI Extensions & Rust/WASM Functions, React Router full-stack apps, and the Hydrogen headless toolkit.'
               : isArabic
               ? 'اتبع المنهج المتكامل المكون من 6 عوالم: من اقتصاديات القمع البيعي الأساسية، مروراً بأدوات التحليل، تصميم الاختبارات الإحصائية، قواعد الجوال، علم النفس السلوكي، وتجارب الشركات الكبرى.'
               : 'Conquer 6 progressive conversion worlds: funnel unit economics, behavioral telemetry, mobile surface surgery, hypothesis roadmapping, Evan Miller statistics, and enterprise experimentation.'}

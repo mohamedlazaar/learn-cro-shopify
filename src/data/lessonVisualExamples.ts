@@ -53,13 +53,13 @@ export const CURATED_VISUAL_EXAMPLES: Record<string, LessonVisualExample> = {
       'Discounting without minimum order thresholds destroys enterprise valuation.',
     ],
     developerNotes:
-      'Implement threshold bundles using Liquid cart.total_price evaluations or modern Shopify Functions Cart Transform API instead of buggy legacy coupon code hacks.',
+      'Implement threshold bundles using Liquid cart.total_price evaluations or modern Shopify Functions (Cart Transform API / Unified Discount Function API) instead of legacy coupon code hacks or retired Shopify Scripts (stopped executing June 30, 2026).',
     codeSnippet: {
       title: 'Liquid Tiered Bundle Threshold Calculation',
       language: 'liquid',
-      code: `{% assign cart_total = cart.total_price | divided_by: 100 %}
-{% assign tier_1 = 75 %}
-{% assign tier_2 = 120 %}
+      code: `{% assign cart_total = cart.total_price %}
+{% assign tier_1 = 7500 %}
+{% assign tier_2 = 12000 %}
 
 {% if cart_total < tier_1 %}
   {% assign remaining = tier_1 | minus: cart_total %}
@@ -126,12 +126,13 @@ export const CURATED_VISUAL_EXAMPLES: Record<string, LessonVisualExample> = {
       'Accelerated checkout buttons belong in the cart drawer, not just final checkout.',
     ],
     developerNotes:
-      'Use the Shopify Section Rendering API (/cart?section_id=cart-drawer) to fetch fresh drawer HTML without third-party app delays.',
+      'Use the Shopify Section Rendering API with window.Shopify.routes.root (for Markets subfolder safety) alongside the Cart AJAX API (/cart/add.js, /cart/change.js) to fetch fresh drawer HTML without third-party app delays.',
     codeSnippet: {
       title: 'Section Rendering API Drawer Update',
       language: 'javascript',
       code: `async function refreshCartDrawer() {
-  const res = await fetch('/?section_id=cart-drawer');
+  const root = window.Shopify?.routes?.root || '/';
+  const res = await fetch(\`\${root}?section_id=cart-drawer\`);
   const text = await res.text();
   const html = new DOMParser().parseFromString(text, 'text/html');
   const newDrawer = html.querySelector('#cart-drawer-container');
@@ -189,7 +190,7 @@ export const CURATED_VISUAL_EXAMPLES: Record<string, LessonVisualExample> = {
       'Always reflect live variant selections in the sticky bar.',
     ],
     developerNotes:
-      'Use IntersectionObserver targeting the main form button. Add rootMargin: "0px 0px -100px 0px" for smooth entrance.',
+      'Use IntersectionObserver targeting the main form button with threshold: 0.1 (or rootMargin: "0px 0px -100px 0px") for smooth entrance without scroll listeners.',
     codeSnippet: {
       title: 'Performant Sticky Bar Controller',
       language: 'javascript',
@@ -260,7 +261,7 @@ if (mainAtc) observer.observe(mainAtc);`,
       'Real-time feedback removes calculation friction.',
     ],
     developerNotes:
-      'Store threshold in theme settings schema (settings.free_shipping_threshold). Compare against cart.total_price.',
+      'Store threshold in theme or Horizon block settings schema (settings.free_shipping_threshold). Compare against cart.total_price and pair with a Shipping Discount Function (cart.delivery-options.discounts.generate.run) when needed.',
     codeSnippet: {
       title: 'Liquid Free Shipping Threshold Bar',
       language: 'liquid',
@@ -329,7 +330,7 @@ if (mainAtc) observer.observe(mainAtc);`,
     keyTakeaways: [
       'NEVER put loading="lazy" on the first product media image.',
       'Always specify fetchpriority="high" and widths attribute for responsive srcsets.',
-      'Every 100ms improvement in mobile page speed correlates with a 1% lift in ecommerce conversion.',
+      'Target Core Web Vitals at p75 field data: LCP ≤ 2.5s, INP ≤ 200ms (FID is retired), and CLS ≤ 0.1.',
     ],
     developerNotes:
       'Use the image_tag filter with preload: true and fetchpriority: "high" in theme Liquid sections.',
@@ -345,6 +346,163 @@ if (mainAtc) observer.observe(mainAtc);`,
   alt: product.title | escape,
   class: 'pdp-hero-image'
 }}`,
+    },
+  },
+
+  // Lesson: Checkout Extensibility (Preact + Polaris Web Components)
+  'checkout-extensibility-paradigm-checkout-liquid-deprecation': {
+    badge: 'CHECKOUT EXTENSIBILITY (2026-10)',
+    title: 'Checkout UI Extension: Legacy checkout.liquid vs. Preact & Polaris Web Components',
+    brandScenario: 'Shopify Plus Home Goods ($20M ARR, 62% Mobile Checkout)',
+    hypothesis:
+      'Migrating legacy checkout.liquid / Additional Scripts trust & warranty blocks to a sandboxed Checkout UI Extension built with Preact + Polaris web components will eliminate upgrade risk, protect checkout INP, and lift checkout completion.',
+    visualType: 'checkout',
+    metrics: [
+      { label: 'Checkout Completion Rate', before: '61.5%', after: '66.8%', lift: '+8.6%', isPositive: true },
+      { label: 'Checkout INP (p75)', before: '310ms', after: '95ms', lift: '-69.4%', isPositive: true },
+      { label: 'Warranty Attach Rate', before: '4.1%', after: '9.4%', lift: '+129.3%', isPositive: true },
+    ],
+    baseline: {
+      title: 'Sunset checkout.liquid & Additional Scripts',
+      tag: 'SUNSET / BLOCKED',
+      description: 'Unsupported DOM-injected scripts and Additional Scripts that stopped running after the 2025–2026 deadlines.',
+      elements: [
+        { type: 'alert', label: 'checkout.liquid & Additional Scripts (Sunset Aug 2025 – Aug 2026)', variant: 'danger' },
+        { type: 'text', label: 'Global jQuery & third-party script tags (stopped injecting Mar 2027)', subtext: 'High security & latency risk' },
+        { type: 'button', label: 'Unstyled DOM-injected warranty checkbox', variant: 'neutral' },
+      ],
+      critiqueOrBenefits: [
+        'checkout.liquid and Additional Scripts are retired across Plus and Non-Plus stores.',
+        'DOM-manipulating scripts degraded checkout INP and broke during platform updates.',
+        'No declarative placement in the unified checkout and accounts editor.',
+      ],
+    },
+    optimized: {
+      title: 'Preact + Polaris Web Components Extension',
+      tag: 'PRODUCTION 2026-10',
+      description: 'Sandboxed extension on purchase.checkout.block.render using <s-banner> and <s-checkbox> with native Shop Pay styling.',
+      elements: [
+        { type: 'badge', label: '🛡️ 2-Year Accidental Damage Protection ($6.00)', variant: 'success' },
+        { type: 'pill', label: 'Target: purchase.checkout.block.render', subtext: 'Placed in checkout & accounts editor' },
+        { type: 'button', label: 'Add Protection (applyCartLinesChange)', variant: 'primary' },
+      ],
+      critiqueOrBenefits: [
+        'Runs in a secure Web Worker sandbox with zero access to raw payment fields.',
+        'Automatically inherits merchant typography, colors, and Shop Pay branding.',
+        'Uses modern Preact + Polaris web components (@shopify/ui-extensions/preact) introduced in 2025-10.',
+      ],
+    },
+    keyTakeaways: [
+      'checkout.liquid and Additional Scripts are history; use Checkout UI Extensions, Customer Account UI Extensions, and Web Pixels.',
+      'Target API 2026-10 with Preact + Polaris web components (<s-banner>, <s-checkbox>, <s-button>) and the global shopify object.',
+      'Legacy @shopify/ui-extensions-react (reactExtension) is deprecated for new extensions (≤2025-07).',
+    ],
+    developerNotes:
+      'Configure api_version = "2026-10" in shopify.extension.toml and declare capability flags (e.g., api_access) explicitly.',
+    codeSnippet: {
+      title: 'Checkout UI Extension (2026-10 Preact + Polaris Web Components)',
+      language: 'javascript',
+      code: `import '@shopify/ui-extensions/preact';
+import {render} from 'preact';
+import {useState} from 'preact/hooks';
+
+export default async () => {
+  render(<WarrantyUpsell />, document.body);
+};
+
+function WarrantyUpsell() {
+  const [added, setAdded] = useState(false);
+  return (
+    <s-banner heading="Protect your order">
+      <s-checkbox
+        label="Add 2-year accidental protection ($6.00)"
+        checked={added}
+        onChange={async (e) => {
+          const checked = e.currentTarget.checked;
+          setAdded(checked);
+          await shopify.applyCartLinesChange({
+            type: checked ? 'addCartLine' : 'removeCartLine',
+            merchandiseId: 'gid://shopify/ProductVariant/4400112233',
+            quantity: 1,
+          });
+        }}
+      />
+    </s-banner>
+  );
+}`,
+    },
+  },
+
+  // Lesson: PDP Anatomy & Agent-Readiness
+  'pdp-anatomy-every-block-and-why-it-exists': {
+    badge: 'HUMAN CRO + AGENT-READINESS',
+    title: 'Modern PDP Anatomy: Horizon Theme Blocks & Agent-Ready Structured Data',
+    brandScenario: 'Specialty Coffee Equipment ($14M ARR, Multi-Channel + AI Discovery)',
+    hypothesis:
+      'Structuring the PDP with modular Horizon theme blocks, clear above-the-fold shipping/stock reassurance, and complete Product JSON-LD + metafields will lift human Add-to-Cart rate and improve AI shopping agent discovery (Shopify Catalog / Shop MCP / UCP).',
+    visualType: 'pdp',
+    metrics: [
+      { label: 'Human PDP-to-Cart Rate', before: '8.4%', after: '11.7%', lift: '+39.3%', isPositive: true },
+      { label: 'Agent / Rich-Result Impressions', before: '1,200/wk', after: '4,850/wk', lift: '+304.2%', isPositive: true },
+      { label: 'Pre-Purchase Support Tickets', before: '340/mo', after: '145/mo', lift: '-57.4%', isPositive: true },
+    ],
+    baseline: {
+      title: 'Monolithic Section & Unstructured Copy',
+      tag: 'HUMAN & AGENT BLIND',
+      description: 'Specs buried in a single HTML description blob; missing GTIN, variant availability, and return policy schema.',
+      elements: [
+        { type: 'alert', label: 'Specs locked in raw description HTML (unreadable by filters & agents)', variant: 'danger' },
+        { type: 'text', label: 'Generic "Ships soon" badge below the fold', subtext: 'No delivery window' },
+        { type: 'button', label: 'Add to Cart (no stock or warranty context)', variant: 'neutral' },
+      ],
+      critiqueOrBenefits: [
+        'Shoppers bounce when voltage, dimensions, and return terms require scrolling.',
+        'AI agents (ChatGPT, Gemini, Perplexity, Shop MCP) cannot reliably parse unstructured HTML specs.',
+        'Monolithic section templates prevent merchants from reordering blocks in the theme editor.',
+      ],
+    },
+    optimized: {
+      title: 'Horizon Theme Blocks + Clean Metafields & JSON-LD',
+      tag: 'CONVERSION & AGENT READY',
+      description: 'Composable /blocks/*.liquid architecture paired with Shopify Standard Product Taxonomy, metafields, and complete JSON-LD.',
+      elements: [
+        { type: 'badge', label: '✅ In Stock — Ships Today • 30-Day Trial', variant: 'success' },
+        { type: 'variant', label: 'Variant Swatches + Dynamic Metafield Spec Table', subtext: 'Structured via product.metafields' },
+        { type: 'button', label: 'Add to Cart — $299.00', variant: 'success' },
+        { type: 'pill', label: '🤖 Complete Product JSON-LD + Taxonomy + Store Policies', subtext: 'Shopify Catalog / UCP ready' },
+      ],
+      critiqueOrBenefits: [
+        'Merchants can drag, reorder, and A/B test blocks natively with Shopify Rollouts.',
+        'Clean metafields and JSON-LD power both human comparison tables and agentic checkout.',
+        'Instant shipping & return clarity near the CTA reduces pre-purchase anxiety.',
+      ],
+    },
+    keyTakeaways: [
+      'Design every PDP for two audiences: human buyers scanning above the fold and AI agents reading structured data.',
+      'Use Horizon theme blocks (/blocks) with {% content_for "blocks" %} for composable, merchant-editable PDPs.',
+      'Keep Shopify Standard Product Taxonomy, GTIN/SKU, metafields, and return/shipping policies accurate for Shop MCP and UCP.',
+    ],
+    developerNotes:
+      'Use {{ product | structured_data }} or custom JSON-LD enriched with metafields, and expose modular blocks via {% content_for "blocks" %}.',
+    codeSnippet: {
+      title: 'Horizon Theme Block Spec Row with Metafield Guard',
+      language: 'liquid',
+      code: `{% doc %}
+  Renders a structured product specification badge from a metafield.
+{% enddoc %}
+
+{% if product.metafields.specs.warranty_years != blank %}
+  <div class="pdp-reassurance-pill" {{ block.shopify_attributes }}>
+    <span>🛡️ {{ product.metafields.specs.warranty_years.value }}-Year Warranty</span>
+  </div>
+{% endif %}
+
+{% schema %}
+{
+  "name": "Warranty Reassurance Pill",
+  "settings": []
+}
+{% endschema %}`,
     },
   },
 };
@@ -454,7 +612,7 @@ export function getLessonVisualExample(lesson: Lesson): LessonVisualExample {
       'Validate that improvements on this surface increase downstream macro order completions.',
     ],
     developerNotes:
-      'Implement this feature cleanly in Shopify Liquid/JS using standard web APIs (IntersectionObserver, Web Pixels, Section Rendering) without loading heavy external app scripts.',
+      'Implement this feature cleanly in Horizon theme blocks or Liquid/JS using standard web APIs (IntersectionObserver, Web Pixels, Section Rendering, and native Rollouts experiments for server-side A/B testing) without loading heavy external app scripts.',
     codeSnippet: {
       title: `Production Shopify Pattern for ${lesson.title}`,
       language: 'liquid',

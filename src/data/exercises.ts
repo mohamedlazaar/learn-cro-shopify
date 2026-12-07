@@ -64,7 +64,7 @@ const CRO_EXERCISES: Exercise[] = [
     type: 'multiple-choice',
     difficulty: 'medium',
     xp: 25,
-    prompt: 'A brand is considering migrating from a modern Shopify Online Store 2.0 Liquid theme to a Headless Hydrogen / Next.js architecture purely for "higher conversion rate". What is the primary CRO risk they must anticipate?',
+    prompt: 'A brand is considering migrating from a modern Shopify Liquid theme (e.g., Horizon with theme blocks) to a Headless Hydrogen / Next.js architecture purely for "higher conversion rate". What is the primary CRO risk they must anticipate?',
     options: [
       'Headless architectures cannot process credit cards securely.',
       'Headless builds forfeit native Shopify App ecosystem integrations (reviews, subscriptions, search widgets), requiring custom API builds, maintenance overhead, and re-implementing basic analytics pipelines.',
@@ -72,7 +72,7 @@ const CRO_EXERCISES: Exercise[] = [
       'Shopify does not allow headless storefronts to access the checkout.',
     ],
     correctIndex: 1,
-    explanation: 'While Headless offers sub-second transitions, teams often underestimate that 90% of Shopify Plus apps cannot inject UI or pixels automatically. Building, maintaining, and testing custom micro-frontends can drain all CRO experimentation velocity.',
+    explanation: 'While Headless offers sub-second transitions, teams often underestimate that most third-party Shopify apps cannot inject theme app blocks or UI automatically. Building, maintaining, and testing custom micro-frontends can drain all CRO experimentation velocity.',
   },
 
   // Module 3: Analytics & Tracking
@@ -84,37 +84,49 @@ const CRO_EXERCISES: Exercise[] = [
     type: 'code',
     difficulty: 'medium',
     xp: 30,
-    prompt: 'Write a Shopify Web Pixel extension that subscribes to the native `product_added_to_cart` event and pushes a GA4-compliant `add_to_cart` object to `window.dataLayer`.',
-    starterCode: `// Shopify Web Pixel Extension
-// Subscribe to product_added_to_cart
-analytics.subscribe('product_added_to_cart', (event) => {
-  // Extract line item details from event.data.cartLine
-  // Format and push to window.dataLayer
-  
-});`,
-    solution: `analytics.subscribe('product_added_to_cart', (event) => {
-  const line = event.data?.cartLine;
-  const variant = line?.merchandise;
-  const product = variant?.product;
+    prompt: 'Write a Shopify Web Pixel app extension that subscribes to the native `product_added_to_cart` event and sends a GA4-compliant `add_to_cart` payload to a server-side collection endpoint via `fetch` with `keepalive: true`.',
+    starterCode: `// Shopify Web Pixel App Extension (runs in a strict Web Worker sandbox)
+import { register } from '@shopify/web-pixels-extension';
 
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({
-    event: 'add_to_cart',
-    ecommerce: {
-      currency: variant?.price?.currencyCode || 'USD',
-      value: (variant?.price?.amount || 0) * (line?.quantity || 1),
-      items: [
-        {
-          item_id: String(variant?.id || ''),
-          item_name: product?.title || '',
-          price: variant?.price?.amount || 0,
-          quantity: line?.quantity || 1
-        }
-      ]
-    }
+register(({ analytics }) => {
+  analytics.subscribe('product_added_to_cart', (event) => {
+    // Extract line item details from event.data.cartLine
+    // Format GA4 add_to_cart payload and POST via fetch(..., { keepalive: true })
   });
 });`,
-    explanation: 'The Web Pixels API provides structured event data under event.data.cartLine.merchandise. We map this cleanly into GA4’s standardized ecommerce schema.',
+    solution: `import { register } from '@shopify/web-pixels-extension';
+
+register(({ analytics }) => {
+  analytics.subscribe('product_added_to_cart', (event) => {
+    const line = event.data?.cartLine;
+    const variant = line?.merchandise;
+    const product = variant?.product;
+
+    const payload = {
+      event: 'add_to_cart',
+      ecommerce: {
+        currency: line?.cost?.totalAmount?.currencyCode || variant?.price?.currencyCode || 'USD',
+        value: Number(line?.cost?.totalAmount?.amount ?? (variant?.price?.amount || 0) * (line?.quantity || 1)),
+        items: [
+          {
+            item_id: String(variant?.id || ''),
+            item_name: product?.title || '',
+            price: Number(variant?.price?.amount || 0),
+            quantity: line?.quantity || 1
+          }
+        ]
+      }
+    };
+
+    fetch('https://analytics.example.com/collect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      keepalive: true
+    });
+  });
+});`,
+    explanation: 'Web Pixel app extensions execute in a strict Web Worker sandbox without access to the storefront DOM or `window.dataLayer`. Instead, subscribe via `register(({ analytics }) => ...)` and forward structured `event.data.cartLine` payloads to your analytics endpoint using `fetch` with `keepalive: true`.',
   },
   {
     id: 'ex-m3-fill',
@@ -315,6 +327,7 @@ If the store receives 5,200 daily sessions, how many whole days must the test ru
     variant: variant
   });
 })();`,
+    explanation: 'Setting the variant class synchronously on `document.documentElement` avoids flash of original content (FOOC) for client-side tests. For completely flicker-free server-side tests on themes and checkout, prefer native Shopify Rollouts experiments or edge middleware.',
   },
   {
     id: 'ex-m7-build',
@@ -484,15 +497,15 @@ If the store receives 5,200 daily sessions, how many whole days must the test ru
     type: 'multiple-choice',
     difficulty: 'easy',
     xp: 15,
-    prompt: 'A merchant on the standard Shopify plan ($105/mo) requests custom functionality. Which of the following is NOT possible on their plan?',
+    prompt: 'A merchant on a standard Shopify plan (non-Plus) requests custom functionality. Which of the following is NOT possible on their plan?',
     options: [
-      'Changing the checkout button background color using the Checkout Branding API.',
+      'Customizing the brand logo and accent colors using the built-in Checkout and Accounts editor.',
       'Uploading a custom brand logo to appear at the top of the checkout header.',
-      'Injecting custom JavaScript via Checkout UI Extensions to validate custom address fields inside checkout.',
-      'Changing the font family in checkout to match their theme typography.',
+      'Injecting custom UI or validation logic into the checkout shipping step via Checkout UI Extensions.',
+      'Adjusting basic checkout typography settings in the Checkout and Accounts editor.',
     ],
     correctIndex: 2,
-    explanation: 'Checkout UI Extensions and custom field injection are strictly exclusive to Shopify Plus stores. Standard plans can only modify visual tokens via the Branding API.',
+    explanation: 'Checkout UI Extensions on core checkout steps (information, shipping, payment) and the Checkout Branding API are exclusive to Shopify Plus stores. Non-Plus plans can still configure basic branding in the Checkout and Accounts editor and deploy UI extensions on Thank You and Order Status pages.',
   },
   {
     id: 'ex-m10-liquid',
@@ -561,7 +574,7 @@ Question 3 (Customer Effort / Improvement):
       'One-click referral link generator ("Give $15, Get $15") with copy-to-clipboard button',
       'One-question zero-party attribution survey ("How did you hear about us?")',
       'Branded order tracking link routing to internal store tracking page rather than raw courier site',
-      'Customer account passwordless activation link',
+      'Passwordless customer account sign-in (Sign in with Shop / one-time code)',
     ],
   },
 
@@ -604,7 +617,7 @@ Question 3 (Customer Effort / Improvement):
     xp: 30,
     prompt: 'Audit a personalized homepage experience. Flag 3 critical privacy, consent, or performance violations (e.g. firing trackers before consent, hardcoded geo without fallback, unconstrained layout shift).',
     rubric: [
-      { criterion: 'Flagged pre-consent pixel tracking under GDPR', points: 5, description: 'Compliance violation' },
+      { criterion: 'Flagged pre-consent pixel tracking under GDPR / Consent Mode v2', points: 5, description: 'Compliance violation' },
       { criterion: 'Flagged absence of fallback when localization fails', points: 5, description: 'Graceful degradation' },
       { criterion: 'Flagged Cumulative Layout Shift (CLS) from late-injected banners', points: 5, description: 'Core Web Vitals stability' },
     ],
@@ -684,26 +697,26 @@ Compute the net revenue after returns for Control and Variant, and determine whe
     type: 'code',
     difficulty: 'hard',
     xp: 50,
-    prompt: 'Write the TypeScript logic for a Shopify Delivery Customization Function that inspects `input.cart.cost.subtotalAmount.amount`. If amount >= 75.00, rename the standard shipping rate to "FREE Standard Shipping (Unlocked!)" and set its cost to 0.',
-    starterCode: `// Shopify Function Delivery Customization
-export function run(input) {
+    prompt: 'Write the JavaScript logic for a Shopify Delivery Customization Function (`cartDeliveryOptionsTransformRun`) that inspects `input.cart.cost.subtotalAmount.amount`. If amount >= 75.00, rename the standard shipping rate to "FREE Standard Shipping (Unlocked!)".',
+    starterCode: `// Shopify Delivery Customization Function (API 2026-10)
+export function cartDeliveryOptionsTransformRun(input) {
   const subtotal = parseFloat(input.cart.cost.subtotalAmount.amount);
   const operations = [];
 
-  // If subtotal >= 75.00, rename and zero the standard shipping rate
+  // If subtotal >= 75.00, rename the standard shipping rate
   
   return { operations };
 }`,
-    solution: `export function run(input) {
+    solution: `export function cartDeliveryOptionsTransformRun(input) {
   const subtotal = parseFloat(input.cart.cost.subtotalAmount.amount);
   const operations = [];
 
   if (subtotal >= 75.0) {
     for (const group of input.cart.deliveryGroups) {
       for (const option of group.deliveryOptions) {
-        if (option.title.toLowerCase().includes('standard')) {
+        if (option.title?.toLowerCase().includes('standard')) {
           operations.push({
-            rename: {
+            deliveryOptionRename: {
               deliveryOptionHandle: option.handle,
               title: 'FREE Standard Shipping (Unlocked!)'
             }
@@ -715,6 +728,7 @@ export function run(input) {
 
   return { operations };
 }`,
+    explanation: 'Delivery Customization Functions (`cartDeliveryOptionsTransformRun`) can rename, reorder, or hide delivery options using `deliveryOptionRename`, `deliveryOptionMove`, and `deliveryOptionHide`. To actually discount the shipping cost to $0, pair this with the Discount Function API (`cart.delivery-options.discounts.generate.run`).',
   },
   {
     id: 'ex-m14-edge',
@@ -754,7 +768,11 @@ export function run(input) {
       const newHeaders = new Headers(response.headers);
       newHeaders.append('Set-Cookie', \`pdp_split=\${variant}; Path=/; Max-Age=2592000; SameSite=Lax\`);
 
-      return new Response(response.body, { ...response, headers: newHeaders });
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: newHeaders
+      });
     }
 
     return fetch(request);
@@ -776,7 +794,7 @@ export function run(input) {
       'Deliverable 1: Full Web Pixel telemetry pipeline subscribed to 8 ecommerce events',
       'Deliverable 2: GA4 and dataLayer events verified in Tag Assistant / DebugView',
       'Deliverable 3: Lighthouse CI budget enforced in GitHub Actions (Mobile LCP < 2.5s)',
-      'Deliverable 4: Flicker-free A/B testing framework (client-side CSS class or edge worker)',
+      'Deliverable 4: Flicker-free A/B testing setup (Shopify Rollouts experiment, edge worker, or anti-flicker client script)',
       'Deliverable 5: Redesigned high-converting PDP with responsive high-priority hero and swatches',
       'Deliverable 6: Ajax Cart Drawer with dynamic free shipping progress bar and 1-click upsell',
       'Deliverable 7: Checkout UI Extension or cart-level pre-checkout optimization deployed',
@@ -1103,7 +1121,7 @@ Target Audience: Discerning home coffee enthusiasts seeking cafe-quality espress
       marketPath = '/ja-jp';
     }
 
-    return { country, targetCurrency, marketPath };
+    return Response.json({ country, targetCurrency, marketPath });
   }
 };`,
     explanation: 'Edge-based market negotiation evaluates currency and regional paths before HTML leaves the server, eliminating client-side redirect flicker.',

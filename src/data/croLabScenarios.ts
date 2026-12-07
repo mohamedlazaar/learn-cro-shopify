@@ -71,7 +71,7 @@ export const CRO_LAB_SCENARIOS: CroLabScenario[] = [
     observedEvidence: [
       'Average bag of coffee is $22. Free shipping applies at $50.',
       'The cart drawer shows line items and a single "Checkout" button, but makes zero mention of the free shipping threshold.',
-      'At Shopify Checkout Step 1, a $7.95 flat standard shipping fee is suddenly injected.',
+      'At Shopify Checkout, a $7.95 flat standard shipping fee is suddenly injected.',
       'Funnel analytics show a 48% drop-off immediately upon the shipping calculation loading.',
     ],
     mockup: {
@@ -84,7 +84,7 @@ export const CRO_LAB_SCENARIOS: CroLabScenario[] = [
       ],
     },
     guidingPrompts: {
-      evidencePrompt: 'Identify the gap between customer expectation in the cart and reality at checkout step 1.',
+      evidencePrompt: 'Identify the gap between customer expectation in the cart and reality at checkout.',
       interpretationPrompt: 'Why does sudden fee injection trigger feelings of deception rather than mere price resistance?',
       hypothesisPrompt: 'Write a hypothesis focusing on threshold motivation and average order value (AOV).',
       changePrompt: 'What interactive component should be placed inside the cart drawer?',

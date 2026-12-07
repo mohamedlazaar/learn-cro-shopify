@@ -214,22 +214,22 @@ export function generateSectionPractice(
         question: `In Part ${partNum} ("${heading}"), what is the technical best practice when writing Liquid for this feature?`,
         options: [
           'Hardcode product handles directly inside the theme template file.',
-          'Use modular snippets with defensive checks (e.g. checking if object or image exists) and avoid heavy loops in critical rendering paths.',
+          'Use modular theme blocks or snippets with defensive checks (e.g. checking if an object or image exists) and avoid heavy loops in critical rendering paths.',
           'Execute all Liquid logic inside an inline `<script>` tag using `eval()`.',
           'Disable cache headers to ensure prices update on every microsecond.',
         ],
         correctIndex: 1,
-        explanation: `As detailed in "${heading}", modular Liquid snippets with defensive checks prevent theme breakage, maintain maintainability, and ensure fast Time to First Byte (TTFB).`,
-        hint: 'Defensive programming in Liquid means verifying objects exist before accessing attributes and keeping snippets decoupled.',
+        explanation: `As detailed in "${heading}", modular theme blocks and snippets with defensive checks prevent theme breakage, maintain maintainability, and ensure fast Time to First Byte (TTFB).`,
+        hint: 'Defensive programming in Liquid means verifying objects exist before accessing attributes and keeping blocks and snippets decoupled.',
         xp: 10,
         arQuestion: `في الجزء ${partNum} ("${heading}")، ما هي أفضل ممارسة تقنية عند كتابة أكواد Liquid لهذه الجزئية؟`,
         arOptions: [
           'كتابة روابط المنتجات بشكل ثابت (Hardcoded) داخل ملف القالب الرئيسي.',
-          'استخدام أجزاء برمجية معيارية (Snippets) مع فحوصات أمان للتأكد من وجود الكائنات وتجنب التكرار المكثف في مسار العرض الحرج.',
+          'استخدام كتل القالب (Theme Blocks) أو الأجزاء البرمجية المعيارية (Snippets) مع فحوصات أمان للتأكد من وجود الكائنات وتجنب التكرار المكثف في مسار العرض الحرج.',
           'تنفيذ كل منطق Liquid داخل كود جافاسكريبت باستخدام eval.',
           'تعطيل الكاش بشكل كامل لتحديث الأسعار في كل ميكرو ثانية.',
         ],
-        arExplanation: `كما هو موضح في "${heading}"، تقسيم الأكواد إلى Snippets واستخدام فحوصات التحقق يمنع انهيار المتجر ويحافظ على سرعة الاستجابة.`,
+        arExplanation: `كما هو موضح في "${heading}"، تقسيم الأكواد إلى كتل (Theme Blocks) و Snippets واستخدام فحوصات التحقق يمنع انهيار المتجر ويحافظ على سرعة الاستجابة.`,
         arHint: 'البرمجة الدفاعية في Liquid تعني التحقق من وجود الكائن قبل قراءة خصائصه.',
       };
     }

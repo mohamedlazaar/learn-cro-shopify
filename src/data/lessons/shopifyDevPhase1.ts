@@ -42,16 +42,16 @@ The Core Data Hierarchy:
         },
       },
       {
-        heading: 'Configuring Partner Organizations, Dev Stores & Test Datasets',
-        body: `Professional Shopify developers never develop directly on live merchant stores. You operate within a Shopify Partner Organization:
-1. Creating Development Stores: From the Partner Dashboard, click "Stores" -> "Add store" -> "Create development store".
+        heading: 'Configuring Partner Organizations, Dev Dashboard & Dev Stores',
+        body: `Professional Shopify developers never develop directly on live merchant stores. You operate within a Shopify Partner Organization and the **Dev Dashboard** (\`dev.shopify.com/dashboard\`, GA since Sep 2025, with unified store/app health monitoring):
+1. Creating Development Stores: From the Dev Dashboard (or via CLI with \`shopify store create dev\`), create free development stores on **any Shopify plan** (Basic, Grow, Advanced, or Plus) to match your target production environment.
 2. Store Purposes:
    - For a Client: Can be transferred to a merchant upon launch, earning ongoing partner revenue share.
-   - For Testing and Building: Permanent sandbox with transfer permanently disabled; allows testing Shopify Plus features (B2B, Checkout Extensibility, Shopify Functions).
-3. Populating Test Data: Enable "Developer test data" during store creation to auto-generate 50+ realistic products, customers, and simulated orders, or use the Shopify CLI to push mock datasets.`,
+   - For Testing and Building: Permanent sandbox with transfer disabled; ideal for testing Plus features (B2B, Checkout Extensibility, Shopify Functions) and developer previews.
+3. Populating Test Data: Enable generated test data during store creation to populate realistic products, customers, and simulated orders, or use Shopify CLI / \`mock.shop\` reference data.`,
         callout: {
           type: 'tip',
-          text: 'Never activate a paid plan on a development store before transferring it to the client! Doing so permanently converts the store to a merchant account, forfeiting your 20% recurring partner revenue share.',
+          text: 'Never activate a paid plan on a development store before transferring it to the client! Doing so permanently converts the store to a merchant account, forfeiting your recurring partner revenue share.',
         },
       },
       {
@@ -70,20 +70,20 @@ The Core Data Hierarchy:
         },
       },
       {
-        heading: 'API Rate Limits, Scopes & App Distribution Models',
+        heading: 'API Rate Limits, Scopes, Auth & App Distribution Models',
         body: `Every interaction with Shopify APIs is bounded by strict governance rules:
-• GraphQL Admin API Rate Limits: Governed by a calculated cost system (leaky bucket) granting 50-100 cost points per second depending on whether the store is Standard or Shopify Plus.
-• Access Scopes: Granular OAuth permissions (e.g., \`read_products\`, \`write_orders\`, \`read_customer_events\`). Following the principle of least privilege, only request the exact scopes required.
+• GraphQL-First Standard: The REST Admin API is legacy; all new public apps must use the **GraphQL Admin API** (current stable version: \`2026-10\`). Rate limits use a calculated cost system (leaky bucket) granting 50–100+ cost points per second depending on store plan.
+• Declarative Scopes & Token Security: Access scopes (e.g., \`read_products\`, \`write_orders\`) are declared in \`shopify.app.toml\` with Shopify-managed installation. **Expiring offline access tokens** are required for new custom apps (since Dec 1, 2026) and all public apps (delisting starts Jan 1, 2027; non-expiring offline tokens return 403 from Apr 1, 2027). Apps running on the online store must also declare network access in \`shopify.app.toml\`.
 • App Distribution Tiers:
-  - Custom Apps: Built for a single store, installed directly via merchant admin or Partner Dashboard.
-  - Public Apps: Listed in the Shopify App Store, distributed to thousands of merchants, requiring rigorous automated and manual App Review approval.`,
-        code: `# Checking authentication and partner store bindings via CLI
+  - Custom Apps: Built for a single store, installed directly via merchant admin or Dev Dashboard.
+  - Public Apps: Listed in the Shopify App Store, distributed to thousands of merchants, requiring automated and manual App Review approval.`,
+        code: `# Checking authentication and creating/inspecting dev stores via CLI
 shopify auth login
 
-# Inspect currently linked store session
-shopify auth list
+# Create a new development store from the CLI
+shopify store create dev
 
-# Verify connected store domain
+# Verify connected store domain and theme environment
 shopify theme info`,
         language: 'bash',
       }
@@ -100,7 +100,7 @@ shopify theme info`,
       'Configured two-factor authentication (2FA) on your developer account.',
     ],
     furtherReading: [
-      { title: 'Shopify Partner Program Documentation', url: 'https://shopify.dev/docs/apps/getting-started' },
+      { title: 'Shopify Dev Dashboard & Getting Started', url: 'https://shopify.dev/docs/apps/getting-started' },
       { title: 'Collaborator Accounts Guide', url: 'https://help.shopify.com/en/manual/your-account/staff-accounts/collaborator-accounts' },
     ],
   },
@@ -130,14 +130,14 @@ shopify theme info`,
         body: `Shopify CLI is the unified developer command center for modern theme, app, and extension engineering. Built on Node.js, it provides full local development server environments, semantic versioning, and automated updates.
 
 System Prerequisites:
-• Node.js: Modern Active LTS (v20.x or v22.12+). Verify with \`node -v\`.
+• Node.js: Active LTS (**v20.x or v22+**). Verify with \`node -v\`.
 • Package Manager: \`npm\`, \`pnpm\`, \`yarn\`, or \`bun\`.
 • Git: Version 2.28+ configured with SSH keys.
 • Ruby: Not required (modern Shopify CLI bundles Theme Check directly via native WebAssembly binaries).
 
 Installation:
-Run \`npm install -g @shopify/cli @shopify/theme\` (or via Homebrew on macOS: \`brew tap shopify/shopify && brew install shopify-cli\`).
-Verify installation with \`shopify version\`.`,
+Run \`npm install -g @shopify/cli@latest\` (theme commands are built directly into \`@shopify/cli\`—there is no separate \`@shopify/theme\` plugin). On macOS, you can also use Homebrew: \`brew tap shopify/shopify && brew install shopify-cli\`.
+Verify installation with \`shopify version\`. Note that running theme commands on password-protected stores requires **Shopify CLI ≥ 3.84.0** (enforced since Sep 23, 2026).`,
         callout: {
           type: 'tip',
           text: 'Always run `shopify version` before starting a project. Modern Shopify CLI provides real-time JSON contracts, automatic telemetry, and two-way theme editor synchronization.',
@@ -146,9 +146,9 @@ Verify installation with \`shopify version\`.`,
       {
         heading: 'Theme Initialization & Pulling: shopify theme init & pull',
         body: `Starting a project or downloading an existing store theme follows two distinct workflows:
-1. Initializing from Scratch (Dawn Reference Theme):
-   \`shopify theme init my-brand-theme --clone-url https://github.com/Shopify/dawn.git\`
-   This clones Shopify's official reference Online Store 2.0 theme, complete with modern semantic markup, JSON templates, and zero external framework dependencies.
+1. Initializing from Scratch (Skeleton or Horizon Reference Theme):
+   \`shopify theme init my-brand-theme\`
+   Without \`--clone-url\`, this creates a copy of Shopify's official **Skeleton theme**. To start from Shopify's flagship **Horizon** reference theme (built on modular \`/blocks\` and Theme Blocks; Dawn is now legacy/reference only), pass \`--clone-url https://github.com/Shopify/horizon.git\`.
 2. Pulling an Existing Merchant Theme:
    \`shopify theme pull --store client-store.myshopify.com\`
    The CLI prompts you to select from active live, unpublished, or development themes.
@@ -197,7 +197,7 @@ Always pull remote JSON templates before merging code into \`main\` to prevent r
       'Running `shopify theme push --live` directly without staging QA and automated Theme Check validation.',
     ],
     checklist: [
-      'Installed Node.js (v18+) and verified `shopify version` outputs CLI 3.x.',
+      'Installed Node.js (v20+ / v22+) and verified `shopify version` outputs CLI ≥ 3.84.0.',
       'Successfully spun up `shopify theme dev` and navigated to http://127.0.0.1:9292.',
       'Tested live hot-reloading by modifying a CSS file in `/assets`.',
       'Configured Git repository with a remote GitHub branch connected to an unpublished Shopify theme.',
@@ -231,12 +231,12 @@ Always pull remote JSON templates before merging code into \`main\` to prevent r
     sections: [
       {
         heading: 'The 8 Top-Level Directories of Modern Themes: Introducing /blocks',
-        body: `Every modern Shopify theme adheres to the standardized 8-folder directory structure:
-1. \`/blocks\`: Standalone, reusable Theme Blocks (\`slide.liquid\`, \`accordion.liquid\`, \`badge.liquid\`). Unlike legacy flat section blocks, Theme Blocks live in \`/blocks\`, can be reused across any section, and can be nested up to 8 levels deep using \`{% content_for 'blocks' %}\`.
+        body: `Every modern Shopify theme (led by Shopify's **Horizon** flagship architecture, which superseded Dawn as the modern standard) adheres to the standardized 8-folder directory structure:
+1. \`/blocks\`: Standalone, reusable Theme Blocks (\`slide.liquid\`, \`accordion.liquid\`, \`badge.liquid\`). Unlike legacy flat section blocks, Theme Blocks live in \`/blocks\`, can be reused across any section, can be nested up to 8 levels deep using \`{% content_for 'blocks' %}\`, or rendered statically via \`{% content_for 'block', type: '...', id: '...' %}\` with \`{% doc %}\` headers.
 2. \`/layout\`: Wraps global rendering (contains \`theme.liquid\` and optional \`password.liquid\`).
-3. \`/templates\`: Defines page schemas. In modern architecture, these are JSON files (\`product.json\`, \`collection.json\`, \`index.json\`) rather than legacy \`.liquid\` files.
+3. \`/templates\`: Defines page schemas. In modern OS 2.0 themes, these are JSON files (\`product.json\`, \`collection.json\`, \`index.json\`), while the **Liquid July '26 developer preview** also lets Liquid templates compose pages directly with \`{% block %}\` and \`{% partial %}\` tags. Note that legacy \`templates/customers/*\` files are deprecated.
 4. \`/sections\`: Modular, reusable components that merchants can add, re-order, and customize in the Theme Editor (\`hero-banner.liquid\`, \`product-grid.liquid\`).
-5. \`/snippets\`: Lightweight, reusable Liquid chunks rendered via \`{% render 'snippet-name' %}\` (\`price.liquid\`, \`icon-cart.liquid\`).
+5. \`/snippets\`: Lightweight, reusable Liquid chunks rendered via \`{% render 'snippet-name' %}\` (\`price.liquid\`, \`icon-cart.liquid\`), documented with \`{% doc %}\` (LiquidDoc) headers.
 6. \`/assets\`: Static CSS, vanilla JavaScript, SVG icons, and font files (\`theme.css\`, \`cart-drawer.js\`).
 7. \`/config\`: Global settings definitions (\`settings_schema.json\`) and active merchant values (\`settings_data.json\`).
 8. \`/locales\`: Translation JSON dictionaries for multi-language storefronts (\`en.default.json\`, \`fr.json\`).`,
@@ -317,7 +317,7 @@ Run \`shopify theme check\` from your project root. Integrate Theme Check into y
       'Using {% include %} instead of {% render %}, causing variable scope pollution and slower rendering speeds.',
     ],
     checklist: [
-      'Inspected all 8 theme directories, including /blocks, in Dawn or modern themes.',
+      'Inspected all 8 theme directories, including `/blocks`, in Horizon or a modern Skeleton-based theme.',
       'Added a custom color and border radius control in config/settings_schema.json.',
       'Validated theme integrity by running `shopify theme check`.',
       'Confirmed {{ content_for_header }} and {{ content_for_layout }} exist in layout/theme.liquid.',
@@ -399,10 +399,10 @@ Drop Characteristics:
 1. \`assign\`: Creates or overwrites a local variable (\`{% assign has_discount = true %}\`).
 2. \`capture\`: Buffers complex multi-line string or HTML output into a variable (\`{% capture full_address %}{{ customer.city }}, {{ customer.country }}{% endcapture %}\`).
 3. \`echo\`: Outputs expressions inside logic tags (\`{% echo product.title %}\`).
-4. Isolated Scope with \`{% render %}\`:
+4. Isolated Scope with \`{% render %}\` & LiquidDoc (\`{% doc %}\`):
    Variables defined in the parent template are NOT passed into rendered snippets automatically!
    You must pass variables explicitly: \`{% render 'price', product: product, use_variant: true %}\`.
-   This guarantees that snippet variables never accidentally overwrite parent variables.`,
+   This guarantees that snippet variables never accidentally overwrite parent variables. Use \`{% doc %}\` headers (\`@param\`, \`@description\`, \`@example\`) at the top of snippets and static blocks so Theme Check and IDE tooling can validate parameter names and types.`,
         code: `<!-- Liquid Variable Scoping and Snippet Isolation Example -->
 {% assign featured_badge = 'Best Seller' %}
 
@@ -592,7 +592,7 @@ Pre-process collections and arrays outside the loop using array filters like \`m
       },
       {
         heading: 'Proper Pagination Architecture with the {% paginate %} Tag',
-        body: `Shopify restricts access to arrays like \`collection.products\` or \`customer.orders\` to a maximum of 50 items per page.
+        body: `Shopify restricts access to arrays like \`collection.products\` or \`customer.orders\` to a maximum of 50 items per page, and caps total Liquid/Storefront pagination at **25,000 items** (enforced since Jun 2025).
 Pagination Rules:
 • The \`{% paginate %}\` tag must wrap the target array loop directly.
 • Valid limit ranges: 1 to 50 items (\`{% paginate collection.products by 24 %}\`).
@@ -676,10 +676,11 @@ Pagination Rules:
         heading: 'The Paradigm Shift: From Legacy Liquid to OS 2.0 JSON Templates',
         body: `Prior to Online Store 2.0 (launched at Unite 2021), page templates were static Liquid files (\`product.liquid\`, \`page.liquid\`). Merchants could only add dynamic sections to the homepage (\`index.liquid\`), while product and collection pages had rigid, hardcoded layouts.
 
-Online Store 2.0 Architectural Revolution:
-• Every template is now a structured JSON document: \`product.json\`, \`collection.json\`, \`cart.json\`, \`page.json\`.
+Online Store 2.0 & Modern Evolution:
+• Every page template is a structured JSON document: \`product.json\`, \`collection.json\`, \`cart.json\`, \`page.json\` (legacy \`templates/customers/*\` files are deprecated—customer accounts now operate independently of themes with the \`<shopify-account>\` component in the header).
 • Sections Everywhere: Merchants can add, delete, and re-order dynamic sections on ANY page of the storefront directly in the Theme Editor.
-• Separation of Concerns: Liquid code defines the section component (\`/sections/hero.liquid\`), while the JSON template defines the arrangement and merchant configuration.`,
+• Separation of Concerns: Liquid code defines the section or \`/blocks\` component, while the JSON template defines the arrangement and merchant configuration.
+• Liquid-First Composition (Developer Preview): Introduced in the **Liquid July '26 developer preview**, \`{% block %}\` and \`{% partial %}\` tags also allow Liquid templates (\`templates/*.liquid\`) to compose reusable theme blocks and refreshable regions directly in Liquid alongside JSON templates.`,
         callout: {
           type: 'shopify',
           text: 'JSON templates turn Shopify into a flexible visual page builder without requiring bloated third-party page-builder apps.',
@@ -800,7 +801,7 @@ Enter Section Groups (Shopify Winter '23):
 • They allow merchants to add, remove, and re-order sections globally across the entire storefront header and footer areas directly in the Theme Editor.`,
         callout: {
           type: 'shopify',
-          text: 'Section Groups eliminate the need for third-party announcement bar and cookie notification apps, allowing clean native Liquid implementations.',
+          text: 'Section Groups eliminate the need for third-party announcement bar and cookie notification apps. In modern headers, also include the `<shopify-account>` web component (a Theme Store requirement since Jul 30, 2026) so customers can sign in passwordlessly or with Shop without leaving the storefront.',
         },
       },
       {
@@ -910,7 +911,7 @@ The App Block Revolution:
 • Clean Uninstallation: If the merchant uninstalls the app, Shopify automatically unbinds the block, leaving your theme 100% clean with zero orphaned code!`,
         callout: {
           type: 'shopify',
-          text: 'All modern Shopify App Store apps must use Theme App Extensions (App Blocks & App Embeds). Arbitrary script injection into themes is strictly prohibited by Shopify App Store guidelines.',
+          text: 'All modern Shopify App Store apps must use Theme App Extensions (App Blocks & App Embeds) and Web Pixels. Legacy ScriptTag API mutations (`scriptTagCreate`/`scriptTagUpdate`) have errored since Oct 1, 2026, and Shopify stops injecting script tags into storefronts on Mar 1, 2027.',
         },
       },
       {
@@ -955,7 +956,7 @@ Because blocks can be nested up to 8 levels deep across different parents, Liqui
 <p>{{ closest.collection.title }}</p>
 \`\`\`
 This architecture allows merchants to nest App Blocks, badges, and accordions inside custom containers without a single line of custom Liquid glue code.`,
-        code: `<!-- Modern Modern Composable Section with Nested Theme Blocks & App Blocks -->
+        code: `<!-- Modern Composable Section with Nested Theme Blocks & App Blocks -->
 <div class="composable-section">
   <!-- Renders all assigned @theme and @app child blocks up to 8 levels deep -->
   {% content_for 'blocks' %}
@@ -999,7 +1000,7 @@ This architecture allows merchants to nest App Blocks, badges, and accordions in
       }
     ],
     mistakes: [
-      'Forgetting to render `{% render block %}` inside the `{% when "@app" %}` case statement, causing app widgets to fail silently.',
+      'In legacy section-block loops, forgetting to render `{% render block %}` inside the `{% when "@app" %}` case (note: modern `{% content_for "blocks" %}` renders `@app` and `@theme` blocks automatically).',
       'Omitting `{"type": "@app"}` from section schemas, preventing merchants from adding review stars or installment calculators.',
       'Manually editing theme files to install app scripts instead of using App Embeds.',
     ],
@@ -1025,7 +1026,7 @@ This architecture allows merchants to nest App Blocks, badges, and accordions in
     title: 'Modern Front-End in Themes: Web Components & Lightweight JavaScript',
     estimatedMinutes: 50,
     objectives: [
-      'Understand why modern Shopify themes (like Dawn) use native Web Components instead of heavy frameworks (React/Vue/jQuery)',
+      'Understand why modern Shopify themes (Horizon and Dawn) use native Web Components instead of heavy frameworks (React/Vue/jQuery)',
       'Build reusable Custom Elements extending `HTMLElement` with connectedCallback and event delegation',
       'Manage component lifecycle, state synchronization, and DOM updates without virtual DOM overhead',
       'Protect Core Web Vitals (LCP, INP, CLS) by minimizing JavaScript execution time on storefronts',
@@ -1041,14 +1042,14 @@ This architecture allows merchants to nest App Blocks, badges, and accordions in
     sections: [
       {
         heading: 'Why Modern Shopify Themes Reject React/Vue in Favor of Web Components',
-        body: `In 2021, Shopify rebuilt its flagship theme Dawn from scratch. Instead of using heavy JavaScript frameworks (React, Vue, or jQuery), Shopify chose native browser Custom Elements (Web Components).
+        body: `In 2021, Shopify rebuilt its reference theme Dawn around native browser Custom Elements (Web Components), and its modern flagship **Horizon** continues this architecture—alongside platform-managed web components like \`<shopify-account>\`.
 The Architectural Rationale:
 • Zero Framework Overhead: React and Vue require shipping a 40KB–120KB runtime library over mobile networks before executing any UI logic. Web Components run on native browser C++ APIs.
 • Progressive Enhancement: The server renders complete, accessible HTML via Liquid. Custom Elements gently hydrate interactivity on top. If JavaScript fails or is blocked, the HTML remains fully functional.
 • Unmatched Core Web Vitals: Eliminating virtual DOM reconcilers drastically cuts Total Blocking Time (TBT) and Interaction to Next Paint (INP).`,
         callout: {
           type: 'tip',
-          text: 'Dawn’s entire JavaScript footprint is less than 35KB gzipped, allowing it to score 95+ on Google Lighthouse Mobile.',
+          text: 'Keeping your theme JavaScript footprint lean (under ~35KB gzipped, as pioneered by Dawn) helps storefronts consistently hit Core Web Vitals targets.',
         },
       },
       {
@@ -1100,7 +1101,7 @@ customElements.define('quantity-input', QuantityInput);
       },
       {
         heading: 'Protecting Core Web Vitals (LCP, INP, CLS) in Storefront JavaScript',
-        body: `How to guarantee blazing-fast performance:
+        body: `Target Core Web Vitals thresholds at the 75th percentile (p75) of field data are **LCP ≤ 2.5s**, **INP ≤ 200ms** (FID was retired in Mar 2024), and **CLS ≤ 0.1**. How to guarantee blazing-fast performance:
 • Defer All Theme Scripts: Place \`<script src="..." defer></script>\` in \`<head>\`.
 • Eliminate Layout Shifts (CLS): Reserve container dimensions with CSS \`aspect-ratio\` and min-heights before JavaScript evaluates.
 • Minimize Interaction to Next Paint (INP): Avoid long synchronous JavaScript execution on user clicks. Defer non-critical analytics tracking using \`requestIdleCallback()\` or \`setTimeout(..., 0)\` so the browser can immediately paint the visual tap feedback.`,
@@ -1152,7 +1153,7 @@ customElements.define('slide-out-drawer', SlideOutDrawer);`,
     ],
     furtherReading: [
       { title: 'MDN Web Components Overview', url: 'https://developer.mozilla.org/en-US/docs/Web/API/Web_components' },
-      { title: 'Shopify Dawn JavaScript Architecture', url: 'https://shopify.dev/docs/themes/tools/dawn' },
+      { title: 'Shopify Theme Architecture & JavaScript', url: 'https://shopify.dev/docs/storefronts/themes/architecture' },
     ],
   },
   {
@@ -1186,7 +1187,7 @@ customElements.define('slide-out-drawer', SlideOutDrawer);`,
 5. \`POST /cart/clear.js\`: Empties all items from the cart.`,
         callout: {
           type: 'tip',
-          text: 'Always target line items using their unique `key` (e.g. `44910291:b9a2...`) rather than their numeric line index. If another asynchronous request modifies the cart, line indexes shift, causing quantity bugs.',
+          text: 'Always prefix Ajax API calls with `window.Shopify.routes.root` (e.g. `window.Shopify.routes.root + \'cart/change.js\'`) for multi-language/Markets support, and target line items using their unique `key` rather than numeric line index to avoid race-condition bugs.',
         },
       },
       {
@@ -1201,7 +1202,7 @@ How Section Rendering Works:
 4. The client simply replaces \`drawer.innerHTML = response.sections['cart-drawer']\`.`,
         callout: {
           type: 'shopify',
-          text: 'Section Rendering guarantees that server-side currency conversions, automatic discount scripts, and inventory caps are 100% accurate without maintaining parallel JavaScript templates.',
+          text: 'Section Rendering guarantees that server-side currency conversions, automatic discounts, Shopify Functions, and inventory caps are 100% accurate without maintaining parallel JavaScript templates. (In the Liquid July \'26 developer preview, `{% partial %}` also enables refreshing named Liquid regions.)',
         },
       },
       {
@@ -1214,7 +1215,7 @@ How Section Rendering Works:
         code: `// Production Section Rendering API Cart Mutation Function
 async function updateCartDrawerQuantity(lineItemKey, quantity) {
   try {
-    const response = await fetch('/cart/change.js', {
+    const response = await fetch(\`\${window.Shopify.routes.root}cart/change.js\`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -1253,7 +1254,8 @@ async function updateCartDrawerQuantity(lineItemKey, quantity) {
         body: `Real-world ecommerce carts require handling complex metadata:
 • Line Item Properties: Custom values attached to a line item (e.g. Engraving Text, Gift Wrapping). Prefacing a property key with an underscore (e.g. \`_bundle_id\`) hides it from the customer while preserving it for backend fulfillment apps.
 • Selling Plan Allocations: Subscription contracts (e.g. "Deliver every 30 days — Save 15%"). Passed during \`/cart/add.js\` via the \`selling_plan\` ID.
-• Out-of-Stock Handling: Catch HTTP 422 Unprocessable Entity responses when inventory is depleted and present helpful restock notifications.`,
+• Out-of-Stock Handling: Catch HTTP 422 Unprocessable Entity responses when inventory is depleted and present helpful restock notifications.
+• Webhook Note: Since Oct 2026, the \`carts/update\` webhook no longer fires for no-op cart updates (e.g., submitting identical quantities or attributes), reducing unnecessary backend noise.`,
         callout: {
           type: 'warning',
           text: 'If an inventory error occurs, never leave the user hanging on an infinite loading spinner. Always catch network rejections and display clear user-friendly notifications.',
@@ -1305,7 +1307,7 @@ async function updateCartDrawerQuantity(lineItemKey, quantity) {
 • Fast & Cached: Queries are cached globally at Cloudflare edge nodes, returning JSON payloads in under 50ms.`,
         callout: {
           type: 'shopify',
-          text: 'Predictive search also supports returning rendered HTML sections directly via `/search/suggest?sections=predictive-search`, allowing pure Liquid formatting of search dropdown cards.',
+          text: 'Predictive search also supports returning rendered HTML sections directly via `${window.Shopify.routes.root}search/suggest?sections=predictive-search`, allowing pure Liquid formatting of search dropdown cards.',
         },
       },
       {
@@ -1338,7 +1340,7 @@ class PredictiveSearchEngine {
 
     this.debounceTimer = setTimeout(async () => {
       try {
-        const url = \`/search/suggest.json?q=\${encodeURIComponent(query)}&resources[type]=product&resources[limit]=5\`;
+        const url = \`\${window.Shopify.routes.root}search/suggest.json?q=\${encodeURIComponent(query)}&resources[type]=product&resources[limit]=5\`;
         const res = await fetch(url, { signal: this.abortController.signal });
         const data = await res.json();
         callback(data.resources.results.products);
@@ -1385,7 +1387,7 @@ Why URL Synchronization is Essential:
       'Reloading the entire page when a variant is selected instead of updating DOM state dynamically.',
     ],
     checklist: [
-      'Implemented debounced input handling with a 250ms threshold.',
+      'Implemented debounced input handling with a 300ms threshold.',
       'Used `AbortController` to cancel stale in-flight search requests.',
       'Connected Predictive Search with a dedicated Liquid search section.',
       'Synchronized variant selection with `window.history.replaceState`.',

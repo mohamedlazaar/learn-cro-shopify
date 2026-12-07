@@ -77,13 +77,13 @@ const CRO_QUIZZES: Quiz[] = [
       {
         question: 'What is the primary technical limitation on non-Plus Shopify checkouts regarding custom CRO scripts?',
         options: [
-          'Custom JavaScript cannot be injected into checkout.myshopify.com on non-Plus plans.',
+          'Custom JavaScript cannot be injected into Shopify Checkout on non-Plus plans.',
           'You cannot change the store logo in checkout.',
           'Discounts cannot be applied on non-Plus stores.',
           'Non-Plus stores cannot accept credit card payments.',
         ],
         correctIndex: 0,
-        explanation: 'Arbitrary DOM scripts are blocked across checkout for PCI compliance and security. Checkout customizations are restricted to Checkout Extensibility (UI Extensions on Plus, Branding API on all plans).',
+        explanation: 'Arbitrary DOM scripts are blocked across checkout for PCI compliance and security, and legacy additional scripts on non-Plus thank-you/order-status pages sunset in August 2026. Checkout UI Extensions and the Checkout and Accounts Configuration API (which replaced the deprecated Checkout Branding API) are Plus-only; non-Plus stores style checkout in the Admin Checkout and Accounts Editor and run tracking via Web Pixels.',
       },
       {
         question: 'How can a Shopify developer update cart drawer contents dynamically without breaking CDN full-page caching?',
@@ -100,12 +100,12 @@ const CRO_QUIZZES: Quiz[] = [
         question: 'Where do Shopify Checkout UI Extensions execute?',
         options: [
           'Directly in the main browser thread alongside theme.liquid scripts',
-          'In an isolated Web Worker sandbox using Shopify UI components',
+          'In an isolated Web Worker sandbox using Preact and Polaris web components',
           'On an external Node.js server proxying every user click',
           'Inside an unconstrained iframe with full access to window.parent',
         ],
         correctIndex: 1,
-        explanation: 'Checkout UI Extensions run inside an isolated Web Worker sandbox to ensure checkout speed, security, and stability.',
+        explanation: 'Checkout UI Extensions run inside an isolated Web Worker sandbox and render via Preact and Polaris web components (since API 2025-10) to ensure checkout speed, security, and upgrade safety.',
       },
       {
         question: 'Which page should receive the majority of CRO focus for paid social traffic (Meta/TikTok ads)?',
@@ -411,15 +411,15 @@ const CRO_QUIZZES: Quiz[] = [
         explanation: 'Client-side scripts that run after DOMContentLoaded alter elements after the browser has already painted the Control, creating a jarring visible flash.',
       },
       {
-        question: 'How does Edge Middleware testing (e.g. Cloudflare Workers) eliminate test flicker completely?',
+        question: 'How does Edge Middleware testing (e.g. Cloudflare Workers) or native Shopify Rollouts eliminate test flicker completely?',
         options: [
           'It forces the user to reload the page twice.',
-          'It assigns the variation bucket and rewrites the HTML stream or template at the edge before any bytes reach the browser.',
+          'It assigns the variation bucket server-side or at the edge before any HTML bytes reach the browser.',
           'It disables CSS rendering on the user device.',
           'It hides the entire page behind a loading spinner for 3 seconds.',
         ],
         correctIndex: 1,
-        explanation: 'Edge workers inspect user cookies and return the appropriate HTML version directly from edge memory, rendering immediately with zero flicker.',
+        explanation: 'Edge workers and native Shopify Rollouts assign visitors to variants before sending the HTML response, so the browser renders the assigned variation immediately with zero flicker.',
       },
       {
         question: 'Where should a minimal, zero-flicker client-side test assignment script be placed in theme.liquid?',
@@ -641,13 +641,13 @@ const CRO_QUIZZES: Quiz[] = [
       {
         question: 'If a merchant is on a standard Shopify plan ($105/mo), how can a developer customize their checkout experience?',
         options: [
-          'Use the Checkout Branding API for theme-matched colors, logos, and fonts, and move all interactive pre-purchase perks into the Cart Drawer.',
-          'Hack the checkout page using iframe injection.',
+          'Configure basic visual branding (logo, colors, fonts) in the Admin Checkout and Accounts Editor, use Web Pixels for tracking, and build interactive pre-purchase perks in the Cart Drawer.',
+          'Use the Checkout Branding API or Checkout UI Extensions directly on the standard plan.',
           'There is no way to improve conversion on standard Shopify plans.',
-          'Switch to WooCommerce immediately.',
+          'Inject custom JavaScript via thank-you page additional scripts.',
         ],
         correctIndex: 0,
-        explanation: 'The Branding API provides visual cohesion, while moving delivery notes, gift options, and trust elements to the Cart Drawer solves pre-purchase needs.',
+        explanation: 'Checkout UI Extensions and the Checkout and Accounts Configuration API (which replaced the deprecated Checkout Branding API) are Plus-only, and legacy additional scripts sunset for non-Plus stores in August 2026. On standard plans, style checkout in the Admin editor, track via Web Pixels, and place upsells, delivery notes, and trust elements in the Cart Drawer.',
       },
     ],
   },
@@ -855,15 +855,15 @@ const CRO_QUIZZES: Quiz[] = [
     title: 'Module 14 Quiz: Advanced Shopify Dev CRO',
     questions: [
       {
-        question: 'What execution time limit is enforced on Shopify Functions compiled to WebAssembly?',
+        question: 'What execution instruction count limit is enforced on Shopify Functions compiled to WebAssembly (for carts up to 200 line items)?',
         options: [
-          '5 milliseconds (5ms)',
-          '5 seconds (5000ms)',
-          '1 minute',
-          'Unlimited execution time',
+          '11 million instructions (scaling proportionally for larger carts)',
+          '100 instructions',
+          '1 billion instructions',
+          'Unlimited execution instructions',
         ],
         correctIndex: 0,
-        explanation: 'Shopify Functions must execute within a strict 5ms budget to ensure checkout performance never regresses.',
+        explanation: 'Shopify Functions enforce a deterministic execution budget of 11 million WebAssembly instructions for carts up to 200 line items (scaling proportionally for larger carts), alongside a 256 KiB compiled binary size limit, to keep checkout fast.',
       },
       {
         question: 'How does server-side event tracking with Meta Conversions API (CAPI) prevent double-counting orders?',
@@ -891,15 +891,15 @@ const CRO_QUIZZES: Quiz[] = [
         question: 'Which Shopify Function API is used to create volume tiered discounts (e.g. Buy 3 get 20% off)?',
         options: [
           'Payment Customization API',
-          'Cart and Line Item Discounts API (Order Routing)',
+          'Discount Function API (cart.lines.discounts.generate.run)',
           'Theme App Extension API',
           'Search & Discovery API',
         ],
         correctIndex: 1,
-        explanation: 'The Shopify Functions Discounts API evaluates cart line items and applies percentage or fixed reductions based on custom business rules.',
+        explanation: 'The unified Discount Function API (`cart.lines.discounts.generate.run`) evaluates cart line items and applies product, order, or shipping discounts based on custom business rules.',
       },
       {
-        question: 'What is optimistic UI in a Shopify Hydrogen (Remix) storefront?',
+        question: 'What is optimistic UI in a Shopify Hydrogen storefront?',
         options: [
           'Showing inspiring quotes to shoppers',
           'Immediately updating the cart UI in the browser as if the mutation succeeded before waiting for the server network response',

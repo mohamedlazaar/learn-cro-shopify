@@ -11,10 +11,10 @@ export const SHOPIFY_DEV_PHASE_3_LESSONS: Lesson[] = [
     title: 'Shopify App Architecture: OAuth 2.0, Session Storage & Token Lifecycles',
     estimatedMinutes: 50,
     objectives: [
-      'Distinguish Public Apps, Custom Apps, and Extension-Only Apps in modern Shopify',
-      'Master the OAuth 2.0 Handshake: Authorization Code grant, nonce state validation, and access token exchange',
-      'Understand Online vs. Offline Access Tokens and their respective session persistence rules',
-      'Configure Session Storage backends using PostgreSQL, MySQL, and Prisma ORM',
+      'Distinguish Public Apps, Custom Apps, and Extension-Only / App Home UI Extension apps in modern Shopify',
+      'Compare Shopify-managed installation + Token Exchange against the legacy OAuth 2.0 Authorization Code grant',
+      'Understand Expiring Offline Access Tokens (refresh tokens) vs. Online Access Tokens and 2026-2027 enforcement deadlines',
+      'Configure Session Storage backends using PostgreSQL, MySQL, and Prisma ORM, plus IP allowlists and network access rules',
     ],
     videoSource: {
       title: 'How to Get a Shopify Access Token (OAuth) – Step-by-Step Guide',
@@ -37,32 +37,38 @@ export const SHOPIFY_DEV_PHASE_3_LESSONS: Lesson[] = [
         },
       },
       {
-        heading: 'The OAuth 2.0 Handshake: Grant Flow, Nonces, and Code Exchange',
-        body: `When a merchant installs an embedded app:
-1. Install Initiation: The merchant clicks "Install" in Admin or visits \`https://your-app.com/auth?shop=client-store.myshopify.com\`.
-2. Authorization Request: The app redirects the browser to Shopify:
-   \`https://client-store.myshopify.com/admin/oauth/authorize?client_id={API_KEY}&scope=read_products,write_orders&redirect_uri={CALLBACK_URL}&state={CRYPTOGRAPHIC_NONCE}\`
-3. Nonce State Validation: When Shopify redirects back to your callback URL with an authorization \`code\` and \`state\`, your server MUST verify that \`state\` matches the session nonce to prevent CSRF attacks.
-4. Token Exchange: Your backend performs an authenticated POST to \`/admin/oauth/access_token\` trading the temporary code for a permanent access token.`,
+        heading: 'Shopify-Managed Installation & Token Exchange vs. Authorization Code Grant',
+        body: `Modern embedded apps use **Shopify-managed installation** with declarative scopes in \`shopify.app.toml\` and **Token Exchange**:
+1. Managed Install: When a merchant installs or opens your app, Shopify handles the scope consent screen automatically before loading your embedded iframe—eliminating manual OAuth redirect loops.
+2. Token Exchange: Your backend receives a short-lived App Bridge ID token (session token) and exchanges it via POST to \`/admin/oauth/access_token\` (\`grant_type=urn:ietf:params:oauth:grant-type:token-exchange\`) for an access token.
+3. Authorization Code Grant (Non-Embedded / Legacy): Redirects to \`/admin/oauth/authorize\` with a cryptographic \`state\` nonce, then verifies \`state\` on callback to prevent CSRF before exchanging the \`code\`.`,
         callout: {
           type: 'warning',
-          text: 'Never accept an OAuth callback if the returned state does not match your stored nonce. Skipping nonce verification leaves your app vulnerable to CSRF session hijacking.',
+          text: 'If using the manual Authorization Code grant, never accept a callback if the returned state does not match your stored nonce. For embedded apps, prefer Shopify-managed installation + Token Exchange.',
         },
       },
       {
-        heading: 'Online vs. Offline Access Tokens & Session Lifecycles',
+        heading: 'Expiring Offline Access Tokens vs. Online Access Tokens',
         body: `Shopify supports two access token types with distinct security models:
-• Offline Access Tokens:
-  - Permanent access token tied to the store itself.
-  - Never expires (until the app is uninstalled).
-  - Used for background worker jobs, incoming webhooks, and asynchronous cron synchronization tasks.
+• Expiring Offline Access Tokens (Required Standard):
+  - Tied to the store itself; used for background jobs, webhooks, and asynchronous syncs.
+  - Mandatory for all public apps created on or after Apr 1, 2026 and all custom apps created on or after Dec 1, 2026. Public apps still using non-expiring offline tokens face delisting on Jan 1, 2027 and 403 rejections from Apr 1, 2027.
+  - Pass \`expiring=1\` (or \`future: { expiringOfflineAccessTokens: true }\` in \`shopifyApp()\`) to receive \`access_token\`, \`expires_in\`, \`refresh_token\` (valid 90 days), and \`refresh_token_expires_in\`.
 • Online Access Tokens:
-  - Ephemeral token tied to a specific logged-in merchant staff member.
-  - Expires when the user’s admin session terminates.
-  - Inherits the individual staff member’s permission constraints (e.g. if the staff user lacks permission to view orders, the online token cannot query orders).`,
+  - Ephemeral token tied to a specific logged-in merchant staff member; expires when their admin session ends and inherits their individual staff permissions.`,
         callout: {
           type: 'tip',
-          text: 'Embedded admin apps typically acquire an offline token during initial install for background webhooks, and issue online tokens during active merchant dashboard browsing.',
+          text: 'Embedded apps built with `@shopify/shopify-app-react-router` and `future: { expiringOfflineAccessTokens: true }` automatically store and refresh expiring offline tokens for you.',
+        },
+      },
+      {
+        heading: 'App Security Hardening: IP Allowlists & Network Access Declarations',
+        body: `In late 2026, Shopify enforced two critical security controls in the Dev Dashboard and \`shopify.app.toml\`:
+• IP Allowlists: Public apps without an IP allowlist face delisting after Nov 20, 2026, and custom apps require an IP allowlist before being installed on stores outside your organization.
+• Network Access Declarations (\`[network_access]\`): Apps running code on the online store (theme app extensions, app proxies, \`write_themes\`, or open web pixels) must declare \`allowed_sources\` (up to 30 HTTPS/WSS origins) and optional \`allowed_navigation_hosts\` in \`shopify.app.toml\` (deadlines: Dec 8, 2026 and Jan 1, 2027).`,
+        callout: {
+          type: 'shopify',
+          text: 'Listing your domains in `allowed_navigation_hosts` also removes Shopify’s external-link exit interstitial when shoppers follow links from the storefront to your app.',
         },
       },
       {
@@ -104,28 +110,30 @@ model Session {
     mistakes: [
       'Relying on standard session cookies in an embedded iframe, causing authentication loops in Safari and iOS devices.',
       'Using online access tokens for background webhook processing (webhooks will fail when staff members are logged out).',
+      'Shipping new apps with non-expiring offline tokens or omitting IP allowlists and `[network_access]` declarations.',
     ],
     checklist: [
-      'Understood the OAuth 2.0 authorization code flow.',
-      'Configured Prisma session storage with SQLite/PostgreSQL.',
-      'Verified the distinction between offline and online tokens.',
+      'Configured Shopify-managed installation and token exchange.',
+      'Enabled `expiringOfflineAccessTokens: true` and Prisma session storage.',
+      'Configured IP allowlist and `[network_access]` rules in `shopify.app.toml`.',
     ],
     furtherReading: [
-      { title: 'Shopify App Authentication Overview', url: 'https://shopify.dev/docs/apps/auth' },
-      { title: 'Session Tokens Guide', url: 'https://shopify.dev/docs/apps/auth/oauth/session-tokens' },
+      { title: 'Shopify App Authentication Overview', url: 'https://shopify.dev/docs/apps/build/authentication-authorization' },
+      { title: 'Migrate to Expiring Offline Access Tokens', url: 'https://shopify.dev/docs/apps/build/authentication-authorization/migrate-to-expiring-offline-access-tokens' },
+      { title: 'Declare Your App Network Access', url: 'https://shopify.dev/docs/apps/build/security/storefront/declare-network-access' },
     ],
   },
   {
     id: 'dev-m9-l2',
     moduleId: 'dev-module-9',
     slug: 'shopify-app-template-remix-node-and-prisma',
-    title: 'The Official Shopify App Template: Remix, Node.js & Prisma ORM',
+    title: 'The Official Shopify App Template: React Router, Node.js & Prisma ORM',
     estimatedMinutes: 55,
     objectives: [
-      'Initialize a production app with `shopify app init --template remix`',
-      'Deconstruct the Remix architecture: Loaders (SSR data fetching), Actions (POST/PUT mutations), and Routes',
-      'Use `@shopify/shopify-app-remix` to authenticate incoming requests seamlessly',
-      'Query the Admin GraphQL API directly inside Remix Loaders with automatic token injection',
+      'Initialize a production app with `shopify app init` using the official React Router template (`@shopify/shopify-app-react-router`)',
+      'Deconstruct the React Router architecture: Loaders (SSR data fetching), Actions (POST/PUT mutations), and Routes',
+      'Use `authenticate.admin(request)` to validate session tokens and query Admin GraphQL inside loaders',
+      'Know when to use an App Home UI extension (`admin.app.home.render`) instead of a self-hosted iframe backend',
     ],
     videoSource: {
       title: 'Shopify Remix QR Code App Tutorial Walkthrough',
@@ -137,46 +145,45 @@ model Session {
     },
     sections: [
       {
-        heading: 'Initializing Production Apps: Vite, React Router v7 & Remix Evolution',
-        body: `Shopify’s official architecture for embedded apps is built on React Router v7 and Vite (the official evolution and unification of Remix).
+        heading: 'Initializing Production Apps: React Router v7, Vite & Dev Dashboard',
+        body: `Shopify’s official template for embedded apps is built on **React Router** (\`@shopify/shopify-app-react-router\`) and Vite, replacing the legacy Remix template (\`@shopify/shopify-app-remix\`, now maintained with a migration guide).
 Scaffolding Command:
-\`npm init @shopify/app@latest\` (or \`shopify app init my-merchant-app\`)
+\`shopify app init\` (or \`npm init @shopify/app@latest\`)
 The Modern Full-Stack Architecture:
-• Vite-Powered Build Pipeline: Instant Hot Module Replacement (HMR) and sub-second builds.
-• React Router v7 Server Runtime: Server-side rendering (SSR), streaming data, and file-based nested routing.
-• Built-In App Bridge 4.0: Pre-configured out of the box with zero client bundle overhead.
-• Native Authentication Helpers: \`@shopify/shopify-app-remix\` and \`@shopify/shopify-app-react-router\` manage token exchange and session validation automatically behind the scenes.`,
+• Vite-Powered Build Pipeline: Instant Hot Module Replacement (HMR) and sub-second builds (Node.js 22+ required for Polaris 2 updates).
+• React Router Server Runtime: Server-side rendering (SSR), streaming data, and file-based nested routing.
+• Built-In App Bridge & Polaris Web Components: Pre-configured out of the box with CDN-delivered \`<s-page>\`, \`<s-section>\`, and \`<s-app-nav>\` primitives.
+• App Home UI Extensions (Alternative for Custom Apps): Since API \`2026-07\`, custom-distribution apps can use the Shopify-hosted \`admin.app.home.render\` target (Preact + Polaris web components) with zero backend hosting.`,
         callout: {
           type: 'shopify',
-          text: 'The official app template is maintained by Shopify engineers and leverages Vite and React Router v7, ensuring lightning-fast local iteration and seamless Polaris integration.',
+          text: 'The Next-Gen Dev Platform / Dev Dashboard (GA Sep 2025) lets you spin up dev stores on any plan, preview with `shopify app dev`, and declare metaobject definitions directly in `shopify.app.toml`.',
         },
       },
       {
-        heading: 'Deconstructing Remix Architecture: Loaders, Actions, and Routes',
-        body: `Remix follows a clean, decoupled data-loading architecture:
-1. \`loader\` (HTTP GET / SSR Data): Runs exclusively on the backend server before rendering HTML. Queries the Shopify Admin GraphQL API and returns JSON props to the React component.
-2. \`action\` (HTTP POST/PUT/DELETE): Runs on the backend server when a merchant submits a \`<Form>\`. Handles database mutations, GraphQL admin mutations, and billing requests.
-3. Component (React Presentation): Pure UI component rendering Polaris design primitives populated with data from \`useLoaderData()\`.`,
+        heading: 'Deconstructing React Router Architecture: Loaders, Actions, and Routes',
+        body: `React Router follows a clean, decoupled data-loading architecture:
+1. \`loader\` (HTTP GET / SSR Data): Runs exclusively on the backend server before rendering HTML. Queries the Shopify Admin GraphQL API and returns JSON data to the React component.
+2. \`action\` (HTTP POST/PUT/DELETE): Runs on the backend server when a merchant submits a \`<Form>\`. Handles database mutations, GraphQL admin mutations, and responses.
+3. Component (React Presentation): Pure UI component rendering Polaris web components populated with data from \`useLoaderData()\`.`,
         callout: {
           type: 'tip',
-          text: 'Remix eliminates client-side `useEffect` data fetching waterfalls. All data is fetched on the server before the HTML stream arrives in the browser.',
+          text: 'React Router loaders eliminate client-side `useEffect` data fetching waterfalls. All data is fetched on the server before the HTML stream arrives in the browser.',
         },
       },
       {
-        heading: 'Authenticating Incoming Requests with @shopify/shopify-app-remix',
+        heading: 'Authenticating Incoming Requests with @shopify/shopify-app-react-router',
         body: `Every route in your app must verify that incoming requests originate from a legitimate, authenticated merchant:
 • \`authenticate.admin(request)\`:
   Validates incoming App Bridge session tokens.
-  If the session is expired or invalid, it automatically handles token refreshes or issues an OAuth redirect.
+  If the session is expired or invalid, it automatically handles token exchange/refreshes or issues an auth redirect.
   Returns an authenticated \`admin.graphql\` client ready to query store data!`,
-        code: `// Remix Route Example: app/routes/app._index.tsx
-import { json, type LoaderFunctionArgs } from '@remix-run/node';
-import { useLoaderData } from '@remix-run/react';
-import { Page, Layout, Card, Text } from '@shopify/polaris';
+        code: `// React Router Route Example: app/routes/app._index.tsx
+import { type LoaderFunctionArgs } from 'react-router';
+import { useLoaderData } from 'react-router';
 import { authenticate } from '../shopify.server';
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin, session } = await authenticate.admin(request);
+  const { admin } = await authenticate.admin(request);
 
   // Authenticated GraphQL query executed directly on server
   const response = await admin.graphql(\`
@@ -191,30 +198,25 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   \`);
 
   const responseJson = await response.json();
-  return json({ shop: responseJson.data.shop });
+  return { shop: responseJson.data.shop };
 };
 
 export default function Index() {
   const { shop } = useLoaderData<typeof loader>();
 
   return (
-    <Page title="Dashboard">
-      <Layout>
-        <Layout.Section>
-          <Card>
-            <Text as="h2" variant="headingMd">Welcome back to {shop.name}</Text>
-            <Text as="p" tone="subdued">Connected domain: {shop.myshopifyDomain}</Text>
-          </Card>
-        </Layout.Section>
-      </Layout>
-    </Page>
+    <s-page heading="Dashboard">
+      <s-section heading={\`Welcome back to \${shop.name}\`}>
+        <s-paragraph>Connected domain: {shop.myshopifyDomain}</s-paragraph>
+      </s-section>
+    </s-page>
   );
 }`,
         language: 'javascript',
       },
       {
         heading: 'Direct Admin GraphQL Query Execution with Auto Token Injection',
-        body: `In the Remix template, you never manage raw authorization headers or bearer tokens manually:
+        body: `In the React Router template, you never manage raw authorization headers or bearer tokens manually:
 • Automatic Injection: The \`admin.graphql\` client automatically attaches the active store’s access token to the HTTP header.
 • Type Safety: Tag your queries with \`#graphql\` comments to unlock syntax highlighting, schema autocomplete, and automated TypeScript type generation using GraphQL Code Generator.`,
         callout: {
@@ -224,17 +226,19 @@ export default function Index() {
       }
     ],
     mistakes: [
-      'Calling Shopify Admin APIs on the client side instead of inside Remix loaders and actions.',
+      'Calling Shopify Admin APIs on the client side instead of inside React Router loaders and actions.',
       'Forgetting to call `await authenticate.admin(request)` in every protected route loader.',
+      'Starting new apps on the legacy `@shopify/shopify-app-remix` or `@shopify/polaris` React packages instead of `@shopify/shopify-app-react-router` and Polaris web components.',
     ],
     checklist: [
       'Initialized a new app with `shopify app init`.',
-      'Created a Remix loader executing a GraphQL query against the shop.',
-      'Rendered data using Polaris layout components.',
+      'Created a React Router loader executing a GraphQL query against the shop.',
+      'Rendered data using Polaris web components (`<s-page>`, `<s-section>`).',
       'Ran the app locally with `shopify app dev`.',
     ],
     furtherReading: [
-      { title: 'Shopify App Remix Documentation', url: 'https://shopify.dev/docs/api/shopify-app-remix' },
+      { title: 'Shopify App React Router Documentation', url: 'https://shopify.dev/docs/api/shopify-app-react-router' },
+      { title: 'App Home UI Extensions (admin.app.home.render)', url: 'https://shopify.dev/docs/api/admin-extensions/2026-10' },
     ],
   },
   {
@@ -326,13 +330,14 @@ async function openProductSelector() {
         language: 'javascript',
       },
       {
-        heading: 'Synchronizing Client-Side Routing with the Outer Admin Window',
+        heading: 'Synchronizing Client-Side Routing & Launching Native Intents',
         body: `Because embedded apps run inside an HTML iframe, browser URL navigation can get out of sync with the top-level address bar:
-• App Bridge Automatic Navigation Sync: App Bridge 4.0 automatically synchronizes internal React/Remix route changes with the outer browser URL bar (\`https://admin.shopify.com/store/{shop}/apps/{app-handle}/settings\`).
-• Preserving Deep Links: Merchants can copy the browser URL and send it to a team member, who opens directly to that exact subpage in your app.`,
+• App Bridge Automatic Navigation Sync: App Bridge automatically synchronizes internal React Router route changes with the outer browser URL bar (\`https://admin.shopify.com/store/{shop}/apps/{app-handle}/settings\`) and supports \`<s-app-nav>\` / \`<NavMenu>\`.
+• Preserving Deep Links: Merchants can copy the browser URL and send it to a team member, who opens directly to that exact subpage in your app.
+• Intents API (\`shopify.intents.invoke\`): Launch native Shopify Admin workflows (e.g. \`shopify.intents.invoke('edit:settings/NotificationsSenderEmail')\`) directly from App Home and await \`activity.complete\`.`,
         callout: {
           type: 'warning',
-          text: 'Always use relative links (`<Link to="/app/settings">`) rather than absolute URLs to allow App Bridge to coordinate iframe route changes seamlessly.',
+          text: 'Always use relative links (`<Link to="/app/settings">` or `<s-link href="/app/settings">`) rather than absolute URLs to allow App Bridge to coordinate iframe route changes seamlessly.',
         },
       }
     ],
@@ -381,7 +386,7 @@ The Deprecation Timeline & Milestones:
 • October 1, 2024: Shopify officially marked the entire Admin REST API as deprecated and frozen. No new platform features are added to REST.
 • February 1, 2025: Critical public app endpoints (including legacy REST product and variant endpoints) were restricted in favor of GraphQL product APIs.
 • April 1, 2025: Strict Platform Mandate: All new public apps submitted to the Shopify App Store and all newly created custom apps are required to be GraphQL ONLY. Submitting or building apps with REST Admin endpoints is blocked.
-• Long-Term Sunset: Legacy REST endpoints are in active phase-out; existing apps must migrate to prevent breaking changes.
+• Current Stable Version (\`2026-10\`): Released Oct 1, 2026 (supported through Oct 2027), with \`2027-01\` as the upcoming release candidate. Notable \`2026-10\` changes include automatic tax recalculation when \`orderUpdate\` modifies a shipping address, strict errors on invalid metafield filters, \`smsMarketingConsent\` replacing legacy SMS consent fields, and \`carrierServiceCreate\` no longer auto-adding rates to the General profile.
 
 Why GraphQL is Superior for Ecommerce:
 • Eliminates Over-Fetching: In REST, querying \`/admin/api/products.json\` returned hundreds of kilobytes of unneeded metadata. In GraphQL, you declare the exact fields required (\`id\`, \`title\`, \`price\`), reducing network payloads by 85%.
@@ -410,9 +415,9 @@ Why GraphQL is Superior for Ecommerce:
         body: `Creating a complete product with variants and metafields in a single atomic transaction:
 • The \`productCreate\` Mutation: Creates the parent product record.
 • The \`productVariantsBulkUpdate\` Mutation: Updates pricing, SKUs, and inventory policies across multiple variants in a single call, preventing rate-limit throttling.`,
-        code: `# Production GraphQL Mutation: Atomic Product Creation with Metafields
-mutation CreateProductWithSpecs($input: ProductInput!) {
-  productCreate(input: $input) {
+        code: `# Production GraphQL Mutation (2026-10): Atomic Product Creation with Metafields
+mutation CreateProductWithSpecs($input: ProductCreateInput!) {
+  productCreate(product: $input) {
     product {
       id
       title
@@ -550,9 +555,9 @@ The Bulk Operations Solution:
       {
         heading: 'Polling and Streaming JSONL Export Files from Cloud Storage',
         body: `Retrieval Workflow:
-1. Trigger: Submit \`mutation { bulkOperationRunQuery(...) }\`.
-2. Polling: Periodically query \`query { currentBulkOperation { status url errorCode } }\` until status is \`COMPLETED\`.
-3. Download & Stream: Fetch the file from the pre-signed GCP \`url\`.
+1. Trigger: Submit \`mutation { bulkOperationRunQuery(...) }\` (or \`bulkOperationRunMutation\` for bulk imports).
+2. Polling / Webhook: Periodically query \`query { currentBulkOperation { status url partialDataUrl objectCount rootObjectCount errorCode } }\` or listen for the \`bulk_operations/finish\` webhook until status is \`COMPLETED\`.
+3. Download & Stream: Fetch the file from the pre-signed GCP \`url\` (both \`url\` and \`partialDataUrl\` expire after 7 days).
 4. Parse Line by Line: Because the file is in JSONL format (one JSON object per line), use Node.js streams to process gigabytes of data with minimal RAM consumption!`,
         code: `// Streaming JSON Lines (JSONL) Parser in Node.js
 import readline from 'readline';
@@ -604,8 +609,8 @@ function streamBulkOperationResults(downloadUrl: string) {
     title: 'Leaky Bucket Rate Limiting, Query Cost Calculation & Retries',
     estimatedMinutes: 45,
     objectives: [
-      'Understand the GraphQL Leaky Bucket algorithm: 1,000 point bucket capacity and 50 points/second restore rate',
-      'Analyze query cost calculation based on requested fields and connection multipliers (`first: N`)',
+      'Understand the GraphQL Leaky Bucket algorithm: 2,000-point bucket and 100 points/second restore rate on Standard plans (1,000 pts/sec on Plus)',
+      'Analyze query cost calculation based on field types (Scalar 0, Object 1, Mutation 10) and connection multipliers (`first: N`)',
       'Inspect `extensions.cost` in responses: `requestedQueryCost`, `actualQueryCost`, and `throttleStatus`',
       'Implement exponential backoff and jitter retry handlers for HTTP 429 Too Many Requests',
     ],
@@ -619,27 +624,28 @@ function streamBulkOperationResults(downloadUrl: string) {
     },
     sections: [
       {
-        heading: 'The Leaky Bucket Algorithm: 1,000 Point Capacity & 50 Points/Sec Restore',
-        body: `Shopify governs API traffic using a Leaky Bucket rate-limiting algorithm:
-The Mechanics:
-• The Bucket Capacity: The bucket can hold up to 1,000 cost points (2,000 for Shopify Plus stores).
-• Leak (Restore) Rate: The bucket restores points at a constant rate of 50 points per second (100 pts/sec on Plus).
-• If a query cost exceeds available capacity, Shopify returns HTTP 429 Too Many Requests.`,
+        heading: 'The Leaky Bucket Algorithm: Plan-Based Capacity & Restore Rates',
+        body: `Shopify governs GraphQL Admin API traffic per app-and-store pair using a Leaky Bucket algorithm:
+• Standard Plan: 2,000-point bucket capacity, restoring at **100 points/second**.
+• Advanced Shopify: **200 points/second** restore rate (4,000-point bucket).
+• Shopify Plus: **1,000 points/second** restore rate (20,000-point bucket).
+• Shopify for Enterprise (Commerce Components): **2,000 points/second** restore rate.
+• If a query cost exceeds available capacity, Shopify returns HTTP 429 Too Many Requests (or a \`THROTTLED\` GraphQL error).`,
         callout: {
           type: 'shopify',
-          text: 'Shopify Plus stores receive double the rate-limit capacity and double the leak rate, enabling high-frequency enterprise integrations.',
+          text: 'Shopify Plus stores receive 10× the Standard restore rate (1,000 pts/sec), enabling high-frequency enterprise ERP and inventory integrations.',
         },
       },
       {
         heading: 'Query Cost Calculation: Requested Cost vs. Actual Cost Multipliers',
         body: `How Shopify calculates the cost of a GraphQL query:
-• Base Cost: Every query has a base cost of 1 or 2 points.
-• Scalar Fields: Primitive fields (\`id\`, \`title\`, \`price\`) have zero or negligible cost.
-• Connection Multipliers: Querying connections multiplies cost by the requested \`first: N\` argument.
-  \`products(first: 50) { variants(first: 10) }\` -> Multiplier evaluates potential worst-case nodes!
+• Default Field Costs: Scalars and Enums cost **0**, Objects cost **1**, Mutations cost **10**, and Connections are sized by their \`first\` / \`last\` arguments.
+• Connection Multipliers: Querying nested connections multiplies cost by the requested \`first: N\` argument:
+  \`products(first: 50) { variants(first: 10) }\` -> Evaluates potential worst-case nodes!
 • Requested vs. Actual Cost:
   - Requested Cost: The maximum points calculated before execution.
-  - Actual Cost: The true points deducted based on how many records actually existed in the database.`,
+  - Actual Cost: The true points deducted based on how many records actually existed in the database.
+  - Debugging: Pass the \`Shopify-GraphQL-Cost-Debug=1\` header to get a per-field cost breakdown.`,
         callout: {
           type: 'tip',
           text: 'Keep `first: N` numbers tight. Requesting `first: 250` when you only need 20 items inflates requested cost and exhausts your bucket prematurely.',
@@ -652,12 +658,12 @@ The Mechanics:
 {
   "extensions": {
     "cost": {
-      "requestedQueryCost": 52,
-      "actualQueryCost": 28,
+      "requestedQueryCost": 101,
+      "actualQueryCost": 46,
       "throttleStatus": {
-        "maximumAvailable": 1000.0,
-        "currentlyAvailable": 972.0,
-        "restoreRate": 50.0
+        "maximumAvailable": 2000,
+        "currentlyAvailable": 1954,
+        "restoreRate": 100
       }
     }
   }
@@ -689,7 +695,7 @@ async function executeGraphqlWithRetry(adminClient: any, query: string, variable
 
     const costInfo = data.extensions?.cost?.throttleStatus;
     const currentlyAvailable = costInfo ? costInfo.currentlyAvailable : 0;
-    const restoreRate = costInfo ? costInfo.restoreRate : 50;
+    const restoreRate = costInfo ? costInfo.restoreRate : 100;
     const requestedCost = data.extensions?.cost?.requestedQueryCost || 100;
 
     // Calculate required wait time + randomized jitter
@@ -753,7 +759,8 @@ Core Event Topics:
 • \`orders/create\`, \`orders/updated\`, \`orders/fulfilled\`: Real-time order processing.
 • \`products/create\`, \`products/update\`, \`products/delete\`: Catalog synchronization.
 • \`customers/create\`, \`customers/update\`: CRM profile sync.
-• \`app/uninstalled\`: Cleanup trigger when a merchant uninstalls your app.`,
+• \`rollouts/create\`, \`rollouts/update\`, \`rollouts/delete\`: Native Shopify Rollouts launch/experiment events (added in \`2026-10\`, requires \`read_rollouts\` scope).
+• \`app/uninstalled\`: Cleanup trigger when a merchant uninstalls your app. (Note: Since \`2026-10\`, \`carts/update\` no longer fires for no-op cart updates.)`,
         callout: {
           type: 'shopify',
           text: 'Webhooks are asynchronous event-driven notifications. Never poll the Shopify API every 5 minutes to check for new orders; use webhooks instead.',
@@ -781,7 +788,7 @@ Core Event Topics:
 \`\`\`toml
 # shopify.app.toml
 [webhooks]
-api_version = "2026-01"
+api_version = "2026-10"
 
   [[webhooks.subscriptions]]
   topics = [ "orders/create", "orders/updated" ]
@@ -804,7 +811,7 @@ When you run \`shopify app deploy\`, Shopify automatically provisions and synchr
 • The Deletion Threshold: If an endpoint consistently fails for 48 hours, Shopify permanently cancels and deletes the webhook subscription!
 The Golden Rule of Webhook Resiliency:
 Always respond with HTTP 200 OK immediately within 2 seconds. Push the raw payload into an asynchronous background queue (BullMQ, Celery, SQS) to do the heavy processing!`,
-        code: `// Resilient Webhook Ingestion Route in Node.js / Remix
+        code: `// Resilient Webhook Ingestion Route in Node.js / React Router
 export const action = async ({ request }: { request: Request }) => {
   // 1. Fast verification
   const rawBody = await request.text();
@@ -928,7 +935,7 @@ export function verifyShopifyWebhook(rawBody: string, hmacHeader: string, secret
   return crypto.timingSafeEqual(generatedBuffer, headerBuffer);
 }
 
-// In your Express or Remix route handler:
+// In your Express or React Router route handler (or use authenticate.webhook(request) from @shopify/shopify-app-react-router):
 export async function handleWebhook(req: Request, redisClient: any) {
   const rawBody = await req.text();
   const hmac = req.headers.get('x-shopify-hmac-sha256') || '';
@@ -992,11 +999,21 @@ export async function handleWebhook(req: Request, redisClient: any) {
     sections: [
       {
         heading: 'The 3 Mandatory Compliance Endpoints for App Store Approval',
-        body: `To be published in the Shopify App Store, every single app must register 3 mandatory privacy compliance webhooks in the Partner Dashboard:
+        body: `To be published in the Shopify App Store, every app must subscribe to 3 mandatory privacy compliance topics in \`shopify.app.toml\`:
 1. \`customers/data_request\`: Triggered when a shopper requests a copy of all personal data held by the merchant.
 2. \`customers/redact\`: Triggered when a customer exercises their "Right to be Forgotten" (GDPR/CCPA).
 3. \`shop/redact\`: Triggered 48 hours after a merchant uninstalls your app, requesting total data purging.
-Failing to implement these endpoints results in immediate App Review rejection!`,
+
+\`\`\`toml
+# shopify.app.toml
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = ["customers/data_request", "customers/redact", "shop/redact"]
+  uri = "/webhooks/compliance"
+\`\`\`
+Failing to implement and verify HMAC on these endpoints results in immediate App Review rejection!`,
         callout: {
           type: 'warning',
           text: 'Shopify automated scanners test these endpoints with simulated mock payloads during the app submission review.',
@@ -1091,9 +1108,9 @@ export async function handleComplianceWebhook(topic: string, payload: any) {
     title: 'Monetizing Apps: Recurring Subscriptions, Usage Billing & Free Trials',
     estimatedMinutes: 50,
     objectives: [
-      'Understand the Shopify Billing API: Recurring Application Charges vs. One-Time Purchases vs. Usage Charges',
-      'Create multi-tier subscriptions (Basic $19/mo, Pro $49/mo) with free trial periods',
-      'Implement usage-based billing with capped amounts and usage records via `appUsageRecordCreate`',
+      'Choose between Shopify App Pricing (Partner Dashboard, recommended for new public apps) and Manual Pricing (Billing API)',
+      'Configure multi-tier subscriptions (Basic $19/mo, Pro $49/mo) with free trial periods and Shopify-hosted plan selection',
+      'Implement usage-based billing with capped amounts via App Events API or `appUsageRecordCreate` (Manual Pricing)',
       'Handle billing approval callbacks, plan upgrades, downgrades, and cancellations',
     ],
     videoSource: {
@@ -1106,15 +1123,13 @@ export async function handleComplianceWebhook(topic: string, payload: any) {
     },
     sections: [
       {
-        heading: 'Shopify Billing API Architecture: Recurring, One-Time & Usage Charges',
-        body: `Shopify handles all app payments natively through the Billing API:
-Three Revenue Models:
-1. Recurring Application Charges: Monthly subscriptions (e.g., Basic $19/mo, Growth $49/mo). Shopify handles merchant billing, currency conversion, and dunning cycles.
-2. One-Time Purchases: Single lifetime purchases or setup fees.
-3. Usage Charges: Metered billing where merchants are charged based on dynamic consumption (e.g. $0.05 per generated order or $0.01 per SMS sent).`,
+        heading: 'Shopify App Pricing (Managed) vs. Manual Pricing (Billing API)',
+        body: `Shopify provides two paths for app monetization:
+1. **Shopify App Pricing (Recommended for New Public Apps)**: Configure your recurring tiers, annual/monthly intervals, free trials, and usage-based plans directly in the **Partner Dashboard** (under Distribution > Pricing). Shopify hosts the plan selection page in Admin, converts prices into local currency estimates, and handles usage metering via the App Events API—with zero Billing API mutation code required.
+2. **Manual Pricing (Billing API)**: Use GraphQL Billing API mutations (\`appSubscriptionCreate\`, \`appPurchaseOneTimeCreate\`, \`appUsageRecordCreate\`) when maintaining existing Billing API integrations, selling one-time purchases, or implementing pricing models Shopify App Pricing does not yet support.`,
         callout: {
           type: 'shopify',
-          text: 'Shopify processes app billing directly on the merchant’s monthly Shopify invoice, guaranteeing virtually zero merchant payment fraud.',
+          text: 'Shopify processes app billing directly on the merchant’s monthly Shopify invoice, guaranteeing virtually zero merchant payment fraud. For new public apps with standard tiers, prefer Shopify App Pricing.',
         },
       },
       {
@@ -1186,17 +1201,18 @@ mutation CreateAppSubscription($returnUrl: URL!) {
       }
     ],
     mistakes: [
-      'Using third-party payment gateways (Stripe/PayPal) instead of the Shopify Billing API, resulting in immediate app ban.',
-      'Forgetting to flag `isTest: true` during development, charging real credit cards on test stores.',
+      'Using third-party payment gateways (Stripe/PayPal) instead of Shopify App Pricing or the Billing API, resulting in immediate app ban.',
+      'Forgetting to set `test: true` during development on Manual Pricing, charging real credit cards on test stores.',
     ],
     checklist: [
-      'Configured recurring billing plans in the app.',
-      'Implemented free trial periods.',
-      'Verified test billing using `isTest: true`.',
+      'Configured recurring billing plans in Partner Dashboard (Shopify App Pricing) or via Manual Pricing.',
+      'Implemented free trial periods and checked active entitlements.',
+      'Verified test billing using `test: true` (for Manual Pricing) or a dev store.',
       'Handled plan upgrade and cancellation lifecycle hooks.',
     ],
     furtherReading: [
-      { title: 'Shopify App Billing API Overview', url: 'https://shopify.dev/docs/apps/billing' },
+      { title: 'Shopify App Pricing (Managed Pricing)', url: 'https://shopify.dev/docs/apps/launch/billing/shopify-app-pricing' },
+      { title: 'Shopify App Billing API Overview', url: 'https://shopify.dev/docs/apps/launch/billing' },
     ],
   },
   {
@@ -1206,10 +1222,10 @@ mutation CreateAppSubscription($returnUrl: URL!) {
     title: 'Polaris Design System: Crafting Seamless, Accessible Shopify Admin UX',
     estimatedMinutes: 45,
     objectives: [
-      'Master the Shopify Polaris design system tokens, typography scales, and component library',
-      'Build responsive, native admin layouts using `Page`, `Layout`, `Card`, `BlockStack`, `InlineGrid`, and `IndexTable`',
+      'Master Polaris web components (`<s-page>`, `<s-section>`, `<s-button>`, `<s-table>`) delivered via Shopify CDN for App Home',
+      'Build responsive, native admin layouts using `<s-page>`, `<s-section>`, `<s-stack>`, and `<s-table>` without `@shopify/polaris` React',
       'Implement full keyboard accessibility (WCAG 2.1 AA) and screen reader support',
-      'Follow Polaris UX guidelines: Empty states, error validation banners, and progress spinners',
+      'Follow Polaris UX guidelines: Empty states, error validation banners, and loading skeletons',
     ],
     videoSource: {
       title: 'Using Polaris in Shopify Admin  | Shopify App Development',
@@ -1221,65 +1237,56 @@ mutation CreateAppSubscription($returnUrl: URL!) {
     },
     sections: [
       {
-        heading: 'The Polaris Design System: Philosophy and Core Tokens',
+        heading: 'The Polaris Design System: Web Components & Zero-Bundle Delivery',
         body: `Polaris is Shopify’s official design system governing the user experience of the Shopify Admin.
-Why Polaris is Mandatory:
+Why Polaris Web Components Are the Modern Standard:
 • Seamless Experience: Embedded apps should look, feel, and behave identically to native Shopify Admin pages. Merchants should not feel like they are leaving Shopify.
-• Design Tokens: Polaris provides standardized scales for colors, typography, spacing, elevations, and motion curves.
-• Official Library: Use the \`@shopify/polaris\` React component library.`,
+• Polaris Web Components (\`<s-page>\`, \`<s-section>\`, \`<s-button>\`, \`<s-table>\`): Loaded directly from Shopify’s CDN with zero npm UI bundle bloat and TypeScript types via \`@shopify/polaris-types\`.
+• Legacy Note: The older \`@shopify/polaris\` React package is deprecated/archived; new apps and Polaris 2 updates use Polaris web components.`,
         callout: {
           type: 'shopify',
           text: 'App Store reviewers actively reject apps that use custom off-brand buttons, non-standard color palettes, or generic Bootstrap/Tailwind themes.',
         },
       },
       {
-        heading: 'Building Responsive Admin Layouts: Page, Layout, Card, and IndexTable',
-        body: `Core structural components in Polaris:
-• \`Page\`: Root container providing page title, subtitles, breadcrumbs, and primary action buttons.
-• \`Layout\` & \`Layout.Section\`: Responsive grid system (\`oneHalf\`, \`oneThird\`, \`secondary\`).
-• \`Card\`: Contained surface card grouping related configuration settings.
-• \`IndexTable\`: Enterprise data table component featuring multi-row selection, bulk action bars, sortable headers, and pagination controls.`,
-        code: `// Production Polaris IndexTable Component
-import {
-  Page,
-  Card,
-  IndexTable,
-  useIndexResourceState,
-  Text,
-  Badge
-} from '@shopify/polaris';
+        heading: 'Building Responsive Admin Layouts: <s-page>, <s-section> & <s-table>',
+        body: `Core structural web components in Polaris App Home:
+• \`<s-page>\`: Root container providing page heading, \`primary-action\` / \`secondary-actions\` slots, and responsive \`inlineSize\`.
+• \`<s-section>\`: Contained surface grouping related settings or data tables.
+• \`<s-stack>\` & \`<s-grid>\`: Responsive flex/grid spacing using Polaris design tokens (\`gap="base"\`).
+• \`<s-table>\`: Native data table component with \`<s-table-header-row>\`, \`<s-table-body>\`, \`<s-badge>\`, and selection checkboxes.`,
+        code: `// Modern Polaris Web Components Inventory Table (App Home)
+import { TitleBar } from '@shopify/app-bridge-react';
 
 export function ProductInventoryTable({ products }: { products: any[] }) {
-  const resourceName = { singular: 'product', plural: 'products' };
-  const { selectedResources, allResourcesSelected, handleSelectionChange } =
-    useIndexResourceState(products);
-
-  const rowMarkup = products.map(({ id, title, inventory, status }, index) => (
-    <IndexTable.Row id={id} key={id} selected={selectedResources.includes(id)} position={index}>
-      <IndexTable.Cell>
-        <Text variant="bodyMd" fontWeight="bold" as="span">{title}</Text>
-      </IndexTable.Cell>
-      <IndexTable.Cell>{inventory} in stock</IndexTable.Cell>
-      <IndexTable.Cell>
-        <Badge tone={status === 'ACTIVE' ? 'success' : 'attention'}>{status}</Badge>
-      </IndexTable.Cell>
-    </IndexTable.Row>
-  ));
-
   return (
-    <Page title="Inventory Monitor">
-      <Card padding="none">
-        <IndexTable
-          resourceName={resourceName}
-          itemCount={products.length}
-          selectedItemsCount={allResourcesSelected ? 'All' : selectedResources.length}
-          onSelectionChange={handleSelectionChange}
-          headings={[{ title: 'Product' }, { title: 'Stock Level' }, { title: 'Status' }]}
-        >
-          {rowMarkup}
-        </IndexTable>
-      </Card>
-    </Page>
+    <s-page heading="Inventory Monitor">
+      <TitleBar title="Inventory Monitor" />
+      <s-section padding="none">
+        <s-table>
+          <s-table-header-row>
+            <s-table-header listSlot="primary">Product</s-table-header>
+            <s-table-header listSlot="secondary">Stock Level</s-table-header>
+            <s-table-header listSlot="secondary">Status</s-table-header>
+          </s-table-header-row>
+          <s-table-body>
+            {products.map(({ id, title, inventory, status }) => (
+              <s-table-row key={id}>
+                <s-table-cell>
+                  <s-text fontWeight="bold">{title}</s-text>
+                </s-table-cell>
+                <s-table-cell>{inventory} in stock</s-table-cell>
+                <s-table-cell>
+                  <s-badge tone={status === 'ACTIVE' ? 'success' : 'warning'}>
+                    {status}
+                  </s-badge>
+                </s-table-cell>
+              </s-table-row>
+            ))}
+          </s-table-body>
+        </s-table>
+      </s-section>
+    </s-page>
   );
 }`,
         language: 'javascript',
@@ -1296,28 +1303,28 @@ export function ProductInventoryTable({ products }: { products: any[] }) {
         },
       },
       {
-        heading: 'Polaris UX Guidelines: Empty States, Validation Banners, and Spinners',
+        heading: 'Polaris UX Guidelines: Empty States, Validation Banners, and Skeletons',
         body: `Delivering a polished merchant onboarding flow:
-• Empty States: When a merchant first installs your app and has zero data, render an \`EmptyState\` component with an inviting illustration, clear value proposition, and a prominent primary CTA.
-• Form Validation: Render inline error messages beneath text fields alongside an overarching \`Banner tone="critical"\` summarizing form validation failures.
-• Loading Skeletons: Use \`SkeletonBodyText\` and \`SkeletonPage\` during data fetching to eliminate visual layout shifts.`,
+• Empty States: When a merchant first installs your app and has zero data, render an inviting empty state inside \`<s-section>\` with clear value copy and a prominent \`<s-button variant="primary">\` CTA.
+• Form Validation: Render inline \`error\` attributes on form fields alongside an overarching \`<s-banner tone="critical">\` summarizing form validation failures.
+• Loading Skeletons: Use Polaris skeleton components or \`<s-spinner>\` during async transitions to eliminate visual layout shifts.`,
         callout: {
           type: 'note',
-          text: 'An empty state that simply says "No records found" feels cold. Use Polaris EmptyState to guide the merchant on what to do next.',
+          text: 'An empty state that simply says "No records found" feels cold. Use a clear heading, brief explanation, and primary CTA to guide the merchant on what to do next.',
         },
       }
     ],
     mistakes: [
-      'Styling apps with generic non-Polaris UI libraries (like generic Material UI or Bootstrap) that clash with Shopify Admin.',
+      'Styling apps with generic non-Polaris UI libraries (like Material UI or Bootstrap) that clash with Shopify Admin, or starting new apps on the deprecated `@shopify/polaris` React package.',
       'Neglecting empty states, leaving merchants with blank, confusing screens on initial app installation.',
     ],
     checklist: [
-      'Built an embedded app view using Polaris layout components.',
-      'Implemented an `IndexTable` with multi-select bulk actions.',
-      'Added an accessible `EmptyState` component with a clear CTA.',
+      'Built an embedded app view using Polaris web components (`<s-page>`, `<s-section>`).',
+      'Implemented an `<s-table>` with status badges and clear headings.',
+      'Added an accessible empty state with a clear primary CTA.',
     ],
     furtherReading: [
-      { title: 'Polaris Design System Documentation', url: 'https://polaris.shopify.com' },
+      { title: 'Polaris App Home Web Components', url: 'https://shopify.dev/docs/api/app-home/using-polaris-components' },
     ],
   },
   {
@@ -1342,16 +1349,15 @@ export function ProductInventoryTable({ products }: { products: any[] }) {
     },
     sections: [
       {
-        heading: 'Pre-Submission Security Audit: CSP Headers, Rate Limiting & HMAC',
-        body: `Before submitting an app to the Shopify App Store, you must pass an exhaustive technical security audit:
-Mandatory Security Checklist:
-1. Content Security Policy (CSP): Embedded apps must set strict \`frame-ancestors https://admin.shopify.com https://*.myshopify.com\` headers to prevent clickjacking attacks.
-2. Webhook Verification: 100% of incoming webhooks must verify HMAC signatures.
-3. No Leaked Secrets: Confirm API secrets and database connection strings are never exposed in client bundles or public repositories.
-4. Rate Limit Throttling: Verify your background jobs handle HTTP 429 retries with backoff.`,
+        heading: 'Pre-Submission Security Audit: CSP, Tokens, IP Allowlist & Network Access',
+        body: `Before submitting an app to the Shopify App Store, run \`shopify app security check\` and verify every mandatory control:
+1. Content Security Policy (CSP): Embedded apps must call \`addDocumentResponseHeaders(request, responseHeaders)\` in \`app/entry.server.tsx\` to emit \`frame-ancestors https://admin.shopify.com https://*.myshopify.com\`.
+2. Expiring Offline Tokens: Enable \`future: { expiringOfflineAccessTokens: true }\` (public apps without expiring tokens face delisting Jan 1, 2027).
+3. IP Allowlists & \`[network_access]\`: Configure an IP allowlist (required after Nov 20, 2026) and declare \`allowed_sources\` in \`shopify.app.toml\` if your app runs on the online store (Dec 8, 2026 / Jan 1, 2027).
+4. Webhook & Rate-Limit Hygiene: Verify HMAC on 100% of webhooks (including compliance webhooks) and handle HTTP 429 retries with backoff.`,
         callout: {
           type: 'warning',
-          text: 'Missing CSP frame-ancestors headers is the #1 most common automated rejection flag during initial App Store submission.',
+          text: 'Missing CSP frame-ancestors headers (`MISSING_EMBEDDED_CSP`), missing compliance webhooks, or disabled expiring offline tokens trigger automated security review failures.',
         },
       },
       {
@@ -1368,9 +1374,9 @@ Mandatory Security Checklist:
       },
       {
         heading: 'Production Deployment on Fly.io, Render, or AWS ECS with PostgreSQL',
-        body: `Deploying your production Remix container:
+        body: `Deploying your production React Router container:
 1. Production Database: Provision a managed PostgreSQL instance (Supabase, Neon, or AWS RDS).
-2. Dockerfile Build: The Shopify Remix template includes an optimized production multi-stage Dockerfile.
+2. Dockerfile Build: The Shopify React Router template includes an optimized production multi-stage Dockerfile.
 3. Environment Variables:
    - \`SHOPIFY_API_KEY\`: App client ID.
    - \`SHOPIFY_API_SECRET\`: App client secret.
@@ -1413,9 +1419,8 @@ fly deploy`,
     ],
     checklist: [
       'Containerized the app with Docker and deployed to production cloud hosting.',
-      'Verified CSP headers permit embedding inside `admin.shopify.com`.',
-      'Recorded a comprehensive app walkthrough demo video for reviewers.',
-      'Submitted app listing in the Partner Dashboard.',
+      'Run `shopify app security check` and verified CSP, expiring tokens, IP allowlist, and `[network_access]`.',
+      'Submitted app listing in the Partner Dashboard (while managing app config & logs in the Dev Dashboard).',
     ],
     furtherReading: [
       { title: 'Shopify App Store Requirements', url: 'https://shopify.dev/docs/apps/store/requirements' },

@@ -65,7 +65,7 @@ export function categorizeCustomerReviews(reviews: { rating: number; body: strin
   </button>
 
   <div class="high-ticket-secondary-grid">
-    <a href="{{ product.metafields.b2b.spec_sheet_pdf.value }}" target="_blank" class="btn btn-secondary">
+    <a href="{{ product.metafields.b2b.spec_sheet_pdf.value }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
       📄 Download Technical Spec Sheet (PDF)
     </a>
     <button type="button" data-open-modal="expert-consult" class="btn btn-secondary">
@@ -259,7 +259,7 @@ export function computeLossAversionBanner(cartSubtotalCents: number, freeGiftThr
   },
   'm23-l2': {
     language: 'javascript',
-    code: `// Shopify Web Pixel + First-Party Server-Side GTM (sGTM) Event Emitter with Deduplication ID
+    code: `// Shopify Web Pixel (Customer Privacy-aware) + First-Party Server-Side GTM (sGTM) Event Emitter with Deduplication ID
 analytics.subscribe('checkout_completed', (event) => {
   const checkout = event.data.checkout;
   // Deterministic event_id shared between Browser Pixel and Server Webhook to prevent double-counting
@@ -287,7 +287,7 @@ analytics.subscribe('checkout_completed', (event) => {
   },
   'm23-l3': {
     language: 'javascript',
-    code: `// Edge Feature Flag & Experiment Assignment with Emergency Kill Switch
+    code: `// Server-Side / Edge Feature Flag & Experiment Assignment with Emergency Kill Switch (complements native Shopify Rollouts)
 export function evaluateStorefrontFlag(flagKey: string, visitorId: string, config: {
   killSwitchActive: boolean;
   rolloutPercentage: number;
@@ -420,7 +420,7 @@ function buildFallbackCallout(
   if (h.includes('liquid') || h.includes('shopify') || h.includes('section') || h.includes('theme')) {
     return {
       type: 'shopify',
-      text: `Shopify Implementation Rule: Keep "${section.heading}" server-rendered in Liquid or updated via the Section Rendering API so mobile shoppers experience zero layout shift (CLS) and instant visual feedback.`,
+      text: `Shopify Implementation Rule: Keep "${section.heading}" server-rendered in Liquid (sections or theme blocks) or updated via the Section Rendering API so mobile shoppers experience zero layout shift (CLS) and instant visual feedback.`,
     };
   }
   if (h.includes('mistake') || h.includes('trap') || h.includes('dark') || h.includes('fail') || h.includes('collapse')) {
@@ -458,9 +458,9 @@ function enrichSectionBody(lesson: Lesson, section: LessonSection, idx: number):
   return `${trimmed}
 
 How Senior Shopify CRO Engineers Execute This in Production:
-• Diagnosis & Telemetry: Before changing theme code, verify where users hesitate or drop off using device-segmented GA4 funnel events and mobile scroll/tap heatmaps.
+• Diagnosis & Telemetry: Before changing theme code, verify where users hesitate or drop off using device-segmented GA4 / Shopify Analytics funnel events and mobile scroll/tap heatmaps.
 • Core Implementation Goal: ${objective}
-• Pre-Launch Verification: ${checklistPoint} Always compare Revenue Per Session (RPS) and mobile interaction speed before and after deployment.`;
+• Pre-Launch Verification: ${checklistPoint} Always compare Revenue Per Session (RPS) and Core Web Vitals (LCP, INP, CLS) before and after deployment.`;
 }
 
 /**
@@ -478,7 +478,7 @@ function buildLessonDeepDive(lesson: Lesson): LessonDeepDive {
     technicalPlaybook: [
       `Step 1 — Baseline Telemetry Audit: Segment current performance by device (Mobile iOS/Android vs. Desktop) and establish your baseline CVR, AOV, and RPS before touching code.`,
       `Step 2 — Focus on the Primary Objective: ${lesson.objectives[0] || 'Eliminate above-the-fold ambiguity and friction.'}`,
-      `Step 3 — Clean Shopify Theme Execution: ${lesson.objectives[1] || 'Implement semantic Liquid markup and zero-reload AJAX interactions without third-party script bloat.'}`,
+      `Step 3 — Clean Shopify Theme Execution: ${lesson.objectives[1] || 'Implement semantic Liquid markup (theme blocks and snippets) and zero-reload AJAX interactions without legacy script-tag bloat.'}`,
       `Step 4 — Guardrail & QA Verification: ${lesson.checklist[0] || 'Test across physical mobile viewports (390×844) and verify zero Cumulative Layout Shift (CLS).'}`,
       `Step 5 — Empirical Validation: ${lesson.checklist[1] || 'Measure impact across a full 14-day business cycle and document learnings in your experimentation backlog.'}`,
     ],

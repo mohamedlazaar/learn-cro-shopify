@@ -302,26 +302,37 @@ export const SHOPIFY_DEV_QUIZZES: Quiz[] = [
     title: 'Developer Test: Customer Accounts, UI Extensions & Privacy APIs',
     questions: [
       {
-        question: 'How do customers authenticate in Shopify New Customer Accounts?',
+        question: 'How do customers authenticate in Shopify Customer Accounts (formerly New Customer Accounts)?',
         options: [
           'By creating a 12-character alphanumeric password.',
-          'Via a passwordless 6-digit One-Time Passcode (OTP) sent to their email, or via passkeys / Google SSO.',
+          'Via a passwordless 6-digit One-Time Passcode (OTP) sent to their email, or via Sign in with Shop, passkeys, or social sign-in.',
           'By answering security questions configured upon account registration.',
           'Through SMS text messages only.',
         ],
         correctIndex: 1,
-        explanation: 'New Customer Accounts eliminate passwords in favor of 6-digit OTP codes, passkeys, and single sign-on (SSO) to maximize security and reduce login drop-offs.',
+        explanation: 'Shopify Customer Accounts eliminate passwords in favor of 6-digit OTP codes, Sign in with Shop, passkeys, and social sign-in to maximize security and reduce login drop-offs. Legacy password-based customer accounts were deprecated in February 2026.',
       },
       {
-        question: 'Can you customize New Customer Accounts by editing Liquid files in `templates/customers/`?',
+        question: 'Can you customize Shopify Customer Accounts by editing Liquid files in `templates/customers/`?',
         options: [
           'Yes, using standard Liquid objects.',
-          'No, New Customer Accounts run in a secure Web Worker sandbox and are customized exclusively via Customer Account UI Extensions.',
+          'No, Customer Accounts run in a secure Web Worker sandbox and are customized via Customer Account UI Extensions.',
           'Only on Shopify Plus stores.',
           'Only by injecting jQuery scripts in the theme layout.',
         ],
         correctIndex: 1,
-        explanation: 'New Customer Accounts do not use Liquid. They are extended using Customer Account UI Extensions built with React and TypeScript via Shopify CLI.',
+        explanation: 'Customer Accounts do not use Liquid (and legacy customer accounts were deprecated in February 2026). They are extended using Customer Account UI Extensions built with Preact and Polaris web components (`<s-banner>`, `<s-text>`, etc.) via Shopify CLI.',
+      },
+      {
+        question: 'Which storefront web component is required in Theme Store theme headers (since July 30, 2026) to provide passwordless sign-in and account access?',
+        options: [
+          '`<shopify-account>`',
+          '`<customer-login-form>`',
+          '`<shop-auth-modal>`',
+          '`<liquid-session-bar>`',
+        ],
+        correctIndex: 0,
+        explanation: 'The `<shopify-account>` component supports passwordless sign-in, automatic Sign in with Shop recognition, and social sign-in providers, and became a mandatory Theme Store requirement on July 30, 2026.',
       },
       {
         question: 'Under GDPR/CPRA, which JavaScript method must evaluate to `true` before your theme fires marketing or retargeting pixels?',
@@ -358,26 +369,26 @@ export const SHOPIFY_DEV_QUIZZES: Quiz[] = [
         explanation: 'Checkout Extensibility sandboxes extensions in isolated Web Workers, eliminating credit card skimming vulnerabilities while guaranteeing upgradeability across Shop Pay and accelerated checkouts.',
       },
       {
-        question: 'Which hook in `@shopify/ui-extensions-react/checkout` allows an extension to add a pre-purchase upsell variant directly into the active checkout session?',
+        question: 'In a modern Checkout UI Extension (API 2025-10+ using Preact and Polaris web components), which method on the global `shopify` object adds, updates, or removes a line item in the active checkout?',
         options: [
-          '`useApplyCartLinesChange()`',
-          '`useCheckoutMutation()`',
+          '`shopify.applyCartLinesChange()`',
+          '`shopify.checkoutMutation()`',
           '`fetch("/cart/add.js")`',
           '`useAddLineItem()`',
         ],
         correctIndex: 0,
-        explanation: '`useApplyCartLinesChange()` provides a safe programmatic interface to append, mutate, or remove line items in the active checkout session.',
+        explanation: '`shopify.applyCartLinesChange()` provides a safe programmatic interface on the global `shopify` object to add, update, or remove line items in the active checkout session (replacing the legacy `useApplyCartLinesChange()` React hook from API ≤2025-07).',
       },
       {
         question: 'Can Checkout UI Extensions access the raw `window` object or manipulate DOM nodes with `document.querySelector`?',
         options: [
           'Yes, standard DOM APIs work everywhere.',
-          'No, extensions execute inside an isolated Web Worker sandbox and must render using Shopify UI Components (`BlockStack`, `Text`, etc.).',
+          'No, extensions execute inside an isolated Web Worker sandbox and must render using Polaris web components (`<s-stack>`, `<s-text>`, etc.).',
           'Only if the store is on the Advanced plan.',
           'Only when testing locally via localhost.',
         ],
         correctIndex: 1,
-        explanation: 'Checkout UI Extensions run inside a Web Worker with zero access to `window` or `document`. They emit declarative component instructions to Shopify’s native host renderer.',
+        explanation: 'Checkout UI Extensions run inside a Web Worker with zero access to `window` or `document`. They render declarative Polaris web components (`<s-stack>`, `<s-text>`, `<s-banner>`) via Preact to Shopify’s native host renderer.',
       },
     ],
   },
@@ -403,15 +414,15 @@ export const SHOPIFY_DEV_QUIZZES: Quiz[] = [
         explanation: 'Shopify Functions are compiled to WebAssembly (Wasm) and execute within a strict sub-5 millisecond SLA directly in core order processing pipelines.',
       },
       {
-        question: 'Can a Shopify Function make an asynchronous HTTP `fetch()` call to an external database or ERP during checkout?',
+        question: 'How do Shopify Functions handle external data during checkout execution?',
         options: [
-          'Yes, by using standard Node.js libraries.',
-          'No, Functions are pure Wasm binaries with no network or filesystem access; all required data must be pre-declared in `run.graphql`.',
+          'By calling arbitrary `fetch()` directly inside the `run` target with Node.js.',
+          'Functions are Wasm binaries with no direct `fetch()` inside `run`; data is pre-declared via GraphQL input queries (e.g., metafields) or, for supported APIs, scheduled via a separate `fetch` target that passes the HTTP response into `run`.',
           'Only if the external endpoint responds in under 100ms.',
           'Only when querying Google Cloud Firestore.',
         ],
         correctIndex: 1,
-        explanation: 'Shopify Functions cannot make external network calls. All data must be fetched upfront by Shopify via the GraphQL input query defined in `run.graphql`.',
+        explanation: 'Shopify Functions cannot make arbitrary `fetch()` calls inside the `run` target. Most functions read pre-fetched data (such as metafields) via GraphQL input queries, while supported Function APIs can use a dedicated `fetch` target so Shopify schedules and caches the HTTP request before invoking `run`.',
       },
       {
         question: 'Which compiler is used by Shopify to compile TypeScript/JavaScript code into a WebAssembly binary for Shopify Functions?',
@@ -428,7 +439,7 @@ export const SHOPIFY_DEV_QUIZZES: Quiz[] = [
   },
 
   // =========================================================================
-  // Module dev-9: Shopify App Architecture, React Router v7 & App Bridge 4.0
+  // Module dev-9: Shopify App Architecture, React Router v7 & App Bridge
   // =========================================================================
   {
     id: 'quiz-dev-module-9',
@@ -448,18 +459,18 @@ export const SHOPIFY_DEV_QUIZZES: Quiz[] = [
         explanation: 'Third-party cookie blocking in Safari, Chrome, and Firefox breaks traditional cookie-based sessions inside iframes. Embedded apps use signed JWT Session Tokens provided by App Bridge.',
       },
       {
-        question: 'In the official Shopify App Remix template, where should calls to the Shopify GraphQL Admin API be executed?',
+        question: 'In the official Shopify App React Router template (`@shopify/shopify-app-react-router`), where should calls to the Shopify GraphQL Admin API be executed?',
         options: [
           'Inside React `useEffect` hooks in the browser.',
-          'Inside server-side Remix `loader` and `action` functions using `admin.graphql`.',
+          'Inside server-side React Router `loader` and `action` functions using `admin.graphql`.',
           'In public client-side `<script>` tags.',
           'Inside the service worker.',
         ],
         correctIndex: 1,
-        explanation: 'Admin API queries require access tokens and must be executed securely on the server inside Remix loaders and actions, never on the client.',
+        explanation: 'Admin API queries require access tokens and must be executed securely on the server inside React Router loaders and actions (the successor to the legacy Remix template), never on the client.',
       },
       {
-        question: 'In App Bridge 4.0, how do you trigger a native Shopify toast notification?',
+        question: 'In modern Shopify App Bridge (loaded via CDN `app-bridge.js`), how do you trigger a native Shopify toast notification?',
         options: [
           '`shopify.toast.show("Message")`',
           '`alert("Message")`',
@@ -467,7 +478,18 @@ export const SHOPIFY_DEV_QUIZZES: Quiz[] = [
           '`document.getElementById("toast").show()`',
         ],
         correctIndex: 0,
-        explanation: 'App Bridge 4.0 exposes the global `shopify` utility object with clean helper methods like `shopify.toast.show("Settings updated")`.',
+        explanation: 'App Bridge exposes the global `shopify` utility object with clean helper methods like `shopify.toast.show("Settings updated")`.',
+      },
+      {
+        question: 'Under Shopify’s OAuth security requirements (mandatory for public apps by January 1, 2027, and new custom apps since December 1, 2026), how do offline access tokens behave?',
+        options: [
+          'They never expire and can be stored permanently without rotation.',
+          'They expire after 60 minutes (`expires_in: 3600`) and must be renewed using a `refresh_token` without merchant interaction.',
+          'They expire every 5 seconds and require the merchant to re-install the app.',
+          'They are stored in `localStorage` on the storefront.',
+        ],
+        correctIndex: 1,
+        explanation: 'Expiring offline access tokens have a 60-minute TTL (`3600` seconds) and are paired with a `refresh_token` so apps can obtain fresh tokens securely without merchant re-authorization.',
       },
     ],
   },
@@ -605,15 +627,15 @@ export const SHOPIFY_DEV_QUIZZES: Quiz[] = [
         explanation: 'Shopify offers a 0% revenue share tier on the first $1M USD generated each year, making it one of the most developer-friendly app ecosystems in tech.',
       },
       {
-        question: 'Which Polaris component should be used to display an empty state when a merchant has not yet configured any records?',
+        question: 'Which Polaris web component should be used in App Home to display an empty state when a merchant has not yet configured any records?',
         options: [
-          '`<Card>`',
-          '`<EmptyState>`',
-          '`<Spinner>`',
-          '`<IndexTable>`',
+          '`<s-section>`',
+          '`<s-empty-state>`',
+          '`<s-spinner>`',
+          '`<s-table>`',
         ],
         correctIndex: 1,
-        explanation: '`<EmptyState>` provides a clear illustration, friendly messaging, and an actionable primary CTA to guide merchants during initial setup.',
+        explanation: '`<s-empty-state>` (part of the Polaris web components standard that replaced the archived `@shopify/polaris` React library) provides a clear graphic, subheading, and actionable primary CTA to guide merchants during initial setup.',
       },
     ],
   },
@@ -653,12 +675,12 @@ export const SHOPIFY_DEV_QUIZZES: Quiz[] = [
         question: 'How does Hydrogen optimize slow third-party API calls (like customer reviews) without blocking page rendering?',
         options: [
           'By running them on the customer’s phone.',
-          'Through Streaming SSR and deferred data fetching using React Router v7 / Remix streaming and React <Suspense>.',
+          'Through Streaming SSR and deferred data fetching using React `<Suspense>` in frameworks like React Router or Next.js.',
           'By caching responses indefinitely in localStorage.',
           'By omitting the data altogether on mobile devices.',
         ],
         correctIndex: 1,
-        explanation: 'Hydrogen uses streaming SSR: critical above-the-fold HTML streams immediately, while slower secondary queries stream in as they resolve wrapped in Suspense.',
+        explanation: 'Hydrogen (a framework-agnostic commerce toolkit as of 2026-10) pairs with React Router or Next.js streaming SSR: critical above-the-fold HTML streams immediately while slower secondary queries stream in as they resolve inside `<Suspense>`.',
       },
     ],
   },
