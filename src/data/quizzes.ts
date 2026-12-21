@@ -1,5 +1,6 @@
 import { Quiz } from '../types/curriculum';
 import { SHOPIFY_DEV_QUIZZES } from './shopifyDevQuizzes';
+import { COPYWRITING_QUIZZES } from './copywritingQuizzes';
 
 const CRO_QUIZZES: Quiz[] = [
   // Module 1
@@ -1634,7 +1635,11 @@ const CRO_QUIZZES: Quiz[] = [
   },
 ];
 
-export const ALL_QUIZZES: Quiz[] = [...CRO_QUIZZES, ...SHOPIFY_DEV_QUIZZES];
+export const ALL_QUIZZES: Quiz[] = [
+  ...CRO_QUIZZES,
+  ...SHOPIFY_DEV_QUIZZES,
+  ...COPYWRITING_QUIZZES,
+];
 
 export function getQuizBySlug(slug: string): Quiz | undefined {
   return ALL_QUIZZES.find((q) => q.slug === slug);

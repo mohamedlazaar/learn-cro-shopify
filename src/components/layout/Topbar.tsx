@@ -144,9 +144,9 @@ export const Topbar: React.FC<TopbarProps> = ({
         .app-topbar {
           height: var(--topbar-height);
           background: var(--bg-glass);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
-          border-bottom: 1.5px dashed var(--border-subtle);
+          backdrop-filter: blur(14px);
+          -webkit-backdrop-filter: blur(14px);
+          border-bottom: 1px solid var(--border-subtle);
           position: sticky;
           top: 0;
           z-index: 900;
@@ -166,47 +166,40 @@ export const Topbar: React.FC<TopbarProps> = ({
         .mobile-menu-btn {
           display: none;
           background: var(--bg-surface);
-          border: 1.5px solid var(--border-subtle);
+          border: 1px solid var(--border-subtle);
           color: var(--text-primary);
           cursor: pointer;
           padding: 7px;
           border-radius: var(--radius-sm);
-          box-shadow: 0 2px 0 var(--card-edge);
         }
 
         .topbar-search-btn {
           display: flex;
           align-items: center;
           gap: 10px;
-          background: var(--bg-surface-elevated);
-          border: 1.5px solid var(--border-muted);
-          border-radius: 12px;
-          padding: 6px 12px 6px 8px;
+          background: var(--bg-surface);
+          border: 1px solid var(--border-subtle);
+          border-radius: 10px;
+          padding: 5px 10px 5px 7px;
           color: var(--text-secondary);
-          font-family: var(--font-heading);
-          font-size: 12.5px;
-          font-weight: 600;
+          font-family: var(--font-sans);
+          font-size: 13px;
+          font-weight: 500;
           cursor: pointer;
-          box-shadow: 0 3px 0 var(--card-edge);
-          transition: all 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+          box-shadow: var(--shadow-sm);
+          transition: all 0.15s ease;
         }
 
         .topbar-search-btn:hover {
-          border-color: var(--accent-primary);
+          border-color: var(--border-muted);
           color: var(--text-primary);
-          transform: translateY(-1px);
-          box-shadow: 0 4px 0 var(--card-edge), 0 0 16px rgba(139, 92, 246, 0.25);
-        }
-
-        .topbar-search-btn:active {
-          transform: translateY(1px);
-          box-shadow: 0 1px 0 var(--card-edge);
+          background: var(--bg-surface-hover);
         }
 
         .search-icon-badge {
           width: 24px;
           height: 24px;
-          border-radius: 7px;
+          border-radius: 6px;
           background: var(--accent-muted);
           color: var(--accent-primary);
           display: flex;
@@ -217,17 +210,12 @@ export const Topbar: React.FC<TopbarProps> = ({
         .search-kbd {
           font-family: var(--font-mono);
           font-size: 10px;
-          font-weight: 700;
-          padding: 2px 7px;
-          border-radius: 6px;
+          font-weight: 600;
+          padding: 2px 6px;
+          border-radius: 5px;
           background: var(--bg-app);
-          border: 1px solid var(--border-muted);
-          color: var(--neon-lime);
-          box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
-        }
-
-        [data-theme="light"] .search-kbd {
-          color: var(--accent-primary);
+          border: 1px solid var(--border-subtle);
+          color: var(--text-muted);
         }
 
         .topbar-right {
@@ -240,28 +228,27 @@ export const Topbar: React.FC<TopbarProps> = ({
         .bilingual-switch-pill {
           display: flex;
           align-items: center;
-          background: var(--bg-surface-elevated);
-          border: 1.5px solid var(--border-muted);
-          border-radius: 12px;
+          background: var(--bg-surface);
+          border: 1px solid var(--border-subtle);
+          border-radius: 10px;
           padding: 3px;
-          gap: 3px;
-          box-shadow: 0 3px 0 var(--card-edge);
+          gap: 2px;
         }
 
         .lang-pill-btn {
           display: flex;
           align-items: center;
           gap: 5px;
-          padding: 4px 10px;
-          border-radius: 8px;
+          padding: 4px 9px;
+          border-radius: 7px;
           border: none;
           background: transparent;
           color: var(--text-muted);
-          font-family: var(--font-heading);
-          font-size: 11.5px;
-          font-weight: 700;
+          font-family: var(--font-sans);
+          font-size: 12px;
+          font-weight: 600;
           cursor: pointer;
-          transition: all 0.16s ease;
+          transition: all 0.15s ease;
         }
 
         .lang-pill-btn:hover {
@@ -269,9 +256,8 @@ export const Topbar: React.FC<TopbarProps> = ({
         }
 
         .lang-pill-btn.is-active {
-          background: linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%);
+          background: var(--accent-primary);
           color: #ffffff;
-          box-shadow: 0 2px 8px rgba(139, 92, 246, 0.4);
         }
 
         .lang-flag {
@@ -282,18 +268,17 @@ export const Topbar: React.FC<TopbarProps> = ({
         .topbar-progress-pill {
           display: flex;
           align-items: center;
-          gap: 8px;
-          background: var(--bg-surface-elevated);
-          border: 1.5px solid var(--border-muted);
-          padding: 4px 11px;
-          border-radius: 12px;
-          box-shadow: 0 3px 0 var(--card-edge);
+          gap: 7px;
+          background: var(--bg-surface);
+          border: 1px solid var(--border-subtle);
+          padding: 4px 10px;
+          border-radius: 10px;
         }
 
         .progress-text {
           font-family: var(--font-mono);
-          font-size: 11px;
-          font-weight: 700;
+          font-size: 11.5px;
+          font-weight: 600;
           color: var(--text-primary);
         }
 
@@ -301,32 +286,26 @@ export const Topbar: React.FC<TopbarProps> = ({
           display: flex;
           align-items: center;
           gap: 5px;
-          background: linear-gradient(135deg, rgba(249, 115, 22, 0.16) 0%, rgba(234, 88, 12, 0.06) 100%);
-          border: 1.5px solid rgba(249, 115, 22, 0.4);
-          padding: 5px 11px;
-          border-radius: 12px;
-          box-shadow: 0 3px 0 var(--card-edge);
+          background: rgba(249, 115, 22, 0.1);
+          border: 1px solid rgba(249, 115, 22, 0.22);
+          padding: 5px 10px;
+          border-radius: 10px;
         }
 
         .streak-flame {
           color: #f97316;
           fill: #f97316;
-          filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.5));
         }
 
         .streak-number {
           font-family: var(--font-mono);
           font-size: 12px;
-          font-weight: 800;
-          color: #fb923c;
-        }
-
-        [data-theme="light"] .streak-number {
-          color: #c2410c;
+          font-weight: 700;
+          color: #ea580c;
         }
 
         .streak-freeze {
-          color: #38bdf8;
+          color: #0284c7;
           display: flex;
           align-items: center;
         }
@@ -335,85 +314,74 @@ export const Topbar: React.FC<TopbarProps> = ({
           display: flex;
           align-items: center;
           gap: 6px;
-          background: linear-gradient(135deg, rgba(163, 230, 53, 0.14) 0%, rgba(16, 185, 129, 0.08) 100%);
-          border: 1.5px solid rgba(163, 230, 53, 0.4);
-          padding: 5px 12px;
-          border-radius: 12px;
-          box-shadow: 0 3px 0 var(--card-edge);
+          background: rgba(16, 185, 129, 0.1);
+          border: 1px solid rgba(16, 185, 129, 0.24);
+          padding: 5px 11px;
+          border-radius: 10px;
         }
 
         .level-sparkle {
-          color: #a3e635;
-          fill: #a3e635;
-        }
-
-        [data-theme="light"] .level-sparkle {
-          color: #4d7c0f;
-          fill: #4d7c0f;
+          color: #10b981;
+          fill: #10b981;
         }
 
         .level-label {
           font-family: var(--font-mono);
           font-size: 11.5px;
-          font-weight: 800;
+          font-weight: 700;
           color: var(--text-primary);
         }
 
         .level-xp-text {
           font-family: var(--font-mono);
-          font-size: 11px;
-          color: #a3e635;
+          font-size: 11.5px;
+          color: #059669;
           font-weight: 700;
         }
 
-        [data-theme="light"] .level-xp-text {
-          color: #3f6212;
+        :root:not([data-theme="light"]) .level-xp-text {
+          color: #34d399;
         }
 
         .topbar-glossary-btn {
           display: flex;
           align-items: center;
           gap: 6px;
-          padding: 6px 12px;
-          border-radius: 12px;
+          padding: 6px 11px;
+          border-radius: 10px;
           background: var(--accent-muted);
-          border: 1.5px solid var(--accent-glow);
-          color: #c4b5fd;
-          font-family: var(--font-heading);
-          font-size: 12px;
-          font-weight: 700;
+          border: 1px solid transparent;
+          color: var(--accent-primary);
+          font-family: var(--font-sans);
+          font-size: 12.5px;
+          font-weight: 600;
           cursor: pointer;
-          box-shadow: 0 3px 0 var(--card-edge);
           transition: all 0.15s ease;
         }
 
-        [data-theme="light"] .topbar-glossary-btn {
-          color: var(--accent-primary);
-        }
-
         .topbar-glossary-btn:hover {
-          transform: translateY(-1px);
-          border-color: var(--accent-primary);
+          border-color: var(--accent-glow);
+          background: rgba(99, 102, 241, 0.16);
         }
 
         .topbar-theme-btn {
-          background: var(--bg-surface-elevated);
-          border: 1.5px solid var(--border-muted);
-          border-radius: 12px;
-          width: 36px;
-          height: 36px;
+          background: var(--bg-surface);
+          border: 1px solid var(--border-subtle);
+          border-radius: 10px;
+          width: 34px;
+          height: 34px;
           display: flex;
           align-items: center;
           justify-content: center;
-          color: var(--neon-amber);
+          color: var(--text-secondary);
           cursor: pointer;
-          box-shadow: 0 3px 0 var(--card-edge);
-          transition: all 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+          transition: all 0.15s ease;
         }
 
         .topbar-theme-btn:hover {
-          transform: translateY(-2px) rotate(12deg);
-          border-color: var(--neon-amber);
+          color: var(--text-primary);
+          border-color: var(--border-muted);
+          background: var(--bg-surface-hover);
         }
 
         @media (max-width: 900px) {

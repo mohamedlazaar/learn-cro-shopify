@@ -11,9 +11,10 @@ import {
   Zap,
   Sparkles,
   Flame,
+  PenTool,
 } from 'lucide-react';
-import { CRO_PHASES, DEV_PHASES } from '../data/phases';
-import { CRO_MODULES, DEV_MODULES } from '../data/modules';
+import { CRO_PHASES, DEV_PHASES, COPYWRITING_PHASES } from '../data/phases';
+import { CRO_MODULES, DEV_MODULES, COPYWRITING_MODULES } from '../data/modules';
 import { ALL_LESSONS } from '../data/lessons';
 import { ALL_QUIZZES } from '../data/quizzes';
 import { ALL_EXERCISES } from '../data/exercises';
@@ -40,14 +41,15 @@ export const CurriculumPage: React.FC = () => {
 
   const [activeTrack, setActiveTrack] = useState<TrackType>(() => {
     const urlTrack = searchParams.get('track') as TrackType;
-    if (urlTrack === 'cro' || urlTrack === 'dev') return urlTrack;
+    if (urlTrack === 'cro' || urlTrack === 'dev' || urlTrack === 'copywriting') return urlTrack;
     const saved = localStorage.getItem('cro_active_track') as TrackType;
-    return saved === 'cro' ? 'cro' : 'dev';
+    if (saved === 'cro' || saved === 'dev' || saved === 'copywriting') return saved;
+    return 'dev';
   });
 
   useEffect(() => {
     const urlTrack = searchParams.get('track') as TrackType;
-    if (urlTrack && (urlTrack === 'cro' || urlTrack === 'dev')) {
+    if (urlTrack && (urlTrack === 'cro' || urlTrack === 'dev' || urlTrack === 'copywriting')) {
       setActiveTrack(urlTrack);
       localStorage.setItem('cro_active_track', urlTrack);
     }
@@ -59,8 +61,18 @@ export const CurriculumPage: React.FC = () => {
     localStorage.setItem('cro_active_track', track);
   };
 
-  const currentPhases = activeTrack === 'dev' ? DEV_PHASES : CRO_PHASES;
-  const currentModules = activeTrack === 'dev' ? DEV_MODULES : CRO_MODULES;
+  const currentPhases =
+    activeTrack === 'dev'
+      ? DEV_PHASES
+      : activeTrack === 'copywriting'
+      ? COPYWRITING_PHASES
+      : CRO_PHASES;
+  const currentModules =
+    activeTrack === 'dev'
+      ? DEV_MODULES
+      : activeTrack === 'copywriting'
+      ? COPYWRITING_MODULES
+      : CRO_MODULES;
 
   const trackLessonIds = currentModules.flatMap((m) => m.lessonIds);
   const trackLessonsDone = trackLessonIds.filter((id) => completedLessons[id]).length;
@@ -116,6 +128,29 @@ export const CurriculumPage: React.FC = () => {
             </span>
           </div>
         </button>
+
+        <button
+          type="button"
+          onClick={() => handleTrackChange('copywriting')}
+          className={`curr-cartridge-tab ${activeTrack === 'copywriting' ? 'is-active copywriting' : ''}`}
+        >
+          <div className="cartridge-icon-box copywriting">
+            <PenTool size={18} />
+          </div>
+          <div className="cartridge-tab-meta">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span className="cartridge-tab-title">
+                {isArabic ? 'مسار احتراف كتابة الإعلانات Copywriting (12 أسبوعاً)' : 'Conversion Copywriting Mastery (12-Wk)'}
+              </span>
+              <span className="arcade-sticker arcade-sticker-rose" style={{ fontSize: 9, padding: '1px 7px' }}>
+                {isArabic ? 'جديد • 4 عوالم' : 'NEW • 4 WORLDS'}
+              </span>
+            </div>
+            <span className="cartridge-tab-sub">
+              {isArabic ? 'أبحاث VoC • صيغ الإقناع • صفحات الهبوط • الإيميلات والإعلانات' : 'VoC Mining • PAS/AIDA • Landing Pages • Email & Ads'}
+            </span>
+          </div>
+        </button>
       </div>
 
       {/* SECTION 2: WORLD MAP COMMAND BANNER */}
@@ -126,6 +161,8 @@ export const CurriculumPage: React.FC = () => {
               <Flame size={12} />
               {activeTrack === 'dev'
                 ? isArabic ? 'خارطة طريق المطور المتقدم' : '16-WEEK ENGINEERING QUEST MAP'
+                : activeTrack === 'copywriting'
+                ? isArabic ? 'خارطة طريق احتراف الكتابة الإقناعية' : '12-WEEK COPYWRITING QUEST MAP'
                 : isArabic ? 'خارطة طريق احتراف التحويل' : '24-WEEK ALCHEMIST QUEST MAP'}
             </span>
             <span className="curr-telemetry-chip">
@@ -140,6 +177,10 @@ export const CurriculumPage: React.FC = () => {
               ? isArabic
                 ? 'إتقان تطوير متاجر شوبيفاي الحديثة (بكل أبعادها البرمجية)'
                 : 'Master Modern Shopify Engineering Across Every Layer'
+              : activeTrack === 'copywriting'
+              ? isArabic
+                ? 'المنهج الشامل لاحتراف كتابة الإعلانات الإقناعية (Copywriting)'
+                : 'Master Conversion Copywriting From Research to Revenue'
               : isArabic
               ? 'المنهج الكامل لهندسة تحسين معدل التحويل (CRO)'
               : 'The Complete Shopify Conversion Alchemy Map'}
@@ -150,6 +191,10 @@ export const CurriculumPage: React.FC = () => {
               ? isArabic
                 ? 'خارطة طريق تطبيقية تمتد على 16 أسبوعاً لإتقان كافة جوانب شوبيفاي: محرك Liquid، بنية القوالب وTheme Blocks، الحقول المخصصة Metafields، إضافات Checkout UI (Preact) ودوال WebAssembly، تطبيقات React Router، وحزمة Hydrogen & Oxygen.'
                 : 'Progress through 4 interconnected engineering worlds: Liquid engine & Theme Blocks, Online Store 2.0 JSON architecture, Preact Checkout UI Extensions & Rust/WASM Functions, React Router full-stack apps, and the Hydrogen headless toolkit.'
+              : activeTrack === 'copywriting'
+              ? isArabic
+                ? 'أتقن فن وعلم الكتابة البيعية عبر 4 عوالم تطبيقية: علم نفس المشتري ومراحل الوعي (Schwartz)، استخراج لغة العملاء (VoC Mining)، صيغ الإقناع (PAS/AIDA)، العناوين وصفحات الهبوط، الإيميلات والإعلانات المدفوعة، والتحرير الاحترافي مع 24 تمريناً عملياً.'
+                : 'Conquer 4 hands-on copywriting worlds grounded in Eugene Schwartz, Joanna Wiebe, Momoko Price, David Ogilvy, and Joseph Sugarman: VoC message mining, PAS/AIDA frameworks, headlines, landing pages & PDPs, email sequences, paid ads, UX microcopy, 7-Sweep editing, and a portfolio capstone.'
               : isArabic
               ? 'اتبع المنهج المتكامل المكون من 6 عوالم: من اقتصاديات القمع البيعي الأساسية، مروراً بأدوات التحليل، تصميم الاختبارات الإحصائية، قواعد الجوال، علم النفس السلوكي، وتجارب الشركات الكبرى.'
               : 'Conquer 6 progressive conversion worlds: funnel unit economics, behavioral telemetry, mobile surface surgery, hypothesis roadmapping, Evan Miller statistics, and enterprise experimentation.'}
@@ -350,13 +395,13 @@ export const CurriculumPage: React.FC = () => {
           gap: 14px;
           padding: 16px 20px;
           background: var(--bg-surface);
-          border: 2px solid var(--border-subtle);
-          border-radius: 18px;
+          border: 1px solid var(--border-subtle);
+          border-radius: 16px;
           cursor: pointer;
           text-align: left;
           color: var(--text-secondary);
           box-shadow: var(--shadow-sm);
-          transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+          transition: all 0.16s ease;
         }
 
         [dir="rtl"] .curr-cartridge-tab {
@@ -364,31 +409,39 @@ export const CurriculumPage: React.FC = () => {
         }
 
         .curr-cartridge-tab:hover {
-          transform: translateY(-2px);
+          transform: translateY(-1px);
           border-color: var(--border-muted);
           color: var(--text-primary);
+          box-shadow: var(--shadow-md);
         }
 
         .curr-cartridge-tab.is-active.dev {
-          background: linear-gradient(135deg, rgba(163, 230, 53, 0.14) 0%, var(--bg-surface) 75%);
-          border-color: #a3e635;
+          background: var(--bg-surface);
+          border-color: #10b981;
           color: var(--text-primary);
-          box-shadow: 0 5px 0 var(--card-edge), 0 0 24px rgba(163, 230, 53, 0.2);
+          box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12), var(--shadow-md);
         }
 
         .curr-cartridge-tab.is-active.cro {
-          background: linear-gradient(135deg, rgba(34, 211, 238, 0.14) 0%, var(--bg-surface) 75%);
-          border-color: #22d3ee;
+          background: var(--bg-surface);
+          border-color: #0284c7;
           color: var(--text-primary);
-          box-shadow: 0 5px 0 var(--card-edge), 0 0 24px rgba(34, 211, 238, 0.2);
+          box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12), var(--shadow-md);
+        }
+
+        .curr-cartridge-tab.is-active.copywriting {
+          background: var(--bg-surface);
+          border-color: #e11d48;
+          color: var(--text-primary);
+          box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.12), var(--shadow-md);
         }
 
         .cartridge-icon-box {
-          width: 44px;
-          height: 44px;
-          border-radius: 12px;
+          width: 42px;
+          height: 42px;
+          border-radius: 11px;
           background: var(--bg-app);
-          border: 1.5px solid var(--border-muted);
+          border: 1px solid var(--border-subtle);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -396,15 +449,21 @@ export const CurriculumPage: React.FC = () => {
         }
 
         .curr-cartridge-tab.is-active .cartridge-icon-box.dev {
-          background: #a3e635;
-          color: #090d16;
-          border-color: #090d16;
+          background: #10b981;
+          color: #ffffff;
+          border-color: transparent;
         }
 
         .curr-cartridge-tab.is-active .cartridge-icon-box.cro {
-          background: #22d3ee;
-          color: #090d16;
-          border-color: #090d16;
+          background: #0284c7;
+          color: #ffffff;
+          border-color: transparent;
+        }
+
+        .curr-cartridge-tab.is-active .cartridge-icon-box.copywriting {
+          background: #e11d48;
+          color: #ffffff;
+          border-color: transparent;
         }
 
         .cartridge-tab-meta {
@@ -428,15 +487,15 @@ export const CurriculumPage: React.FC = () => {
         /* World Map Hero HUD */
         .curr-hero-hud {
           background: var(--bg-surface);
-          border: 2px solid var(--border-muted);
-          border-radius: 24px;
-          padding: 30px 34px;
+          border: 1px solid var(--border-subtle);
+          border-radius: 20px;
+          padding: 28px 32px;
           display: flex;
           align-items: center;
           justify-content: space-between;
           flex-wrap: wrap;
           gap: 24px;
-          box-shadow: var(--shadow-lg);
+          box-shadow: var(--shadow-sm);
         }
 
         .curr-hero-hud.dev {
@@ -449,6 +508,18 @@ export const CurriculumPage: React.FC = () => {
           background:
             radial-gradient(circle at 90% 20%, rgba(34, 211, 238, 0.12) 0%, transparent 45%),
             var(--bg-surface);
+        }
+
+        .curr-hero-hud.copywriting {
+          background:
+            radial-gradient(circle at 90% 20%, rgba(251, 113, 133, 0.14) 0%, transparent 45%),
+            var(--bg-surface);
+        }
+
+        .arcade-sticker-rose {
+          background: rgba(251, 113, 133, 0.18);
+          color: #fb7185;
+          border-color: rgba(251, 113, 133, 0.45);
         }
 
         .curr-telemetry-chip {
@@ -481,10 +552,9 @@ export const CurriculumPage: React.FC = () => {
           align-items: center;
           gap: 16px;
           background: var(--bg-app);
-          border: 1.5px solid var(--border-muted);
-          padding: 16px 22px;
-          border-radius: 18px;
-          box-shadow: 0 4px 0 var(--card-edge);
+          border: 1px solid var(--border-subtle);
+          padding: 14px 20px;
+          border-radius: 14px;
         }
 
         .curr-radar-label {
@@ -516,16 +586,16 @@ export const CurriculumPage: React.FC = () => {
 
         .curr-world-island {
           background: var(--bg-surface);
-          border: 2px solid var(--border-muted);
-          border-radius: 26px;
+          border: 1px solid var(--border-subtle);
+          border-radius: 20px;
           overflow: hidden;
-          box-shadow: var(--shadow-lg);
+          box-shadow: var(--shadow-sm);
         }
 
         .curr-world-header {
-          padding: 26px 30px;
-          background: linear-gradient(135deg, var(--world-glow) 0%, var(--bg-surface-elevated) 70%);
-          border-bottom: 1.5px dashed var(--border-muted);
+          padding: 24px 28px;
+          background: var(--bg-surface-elevated);
+          border-bottom: 1px solid var(--border-subtle);
           display: flex;
           align-items: center;
           justify-content: space-between;
@@ -551,12 +621,12 @@ export const CurriculumPage: React.FC = () => {
         .curr-world-pill {
           font-family: var(--font-mono);
           font-size: 11px;
-          font-weight: 800;
-          padding: 4px 12px;
+          font-weight: 700;
+          padding: 4px 10px;
           border-radius: 999px;
-          background: var(--world-accent);
-          color: #090d16;
-          box-shadow: 0 2px 0 #090d16;
+          background: var(--world-glow);
+          color: var(--text-primary);
+          border: 1px solid var(--world-border);
         }
 
         .curr-world-weeks {
@@ -600,24 +670,23 @@ export const CurriculumPage: React.FC = () => {
 
         .curr-cassette-card {
           background: var(--bg-app);
-          border: 1.5px solid var(--border-subtle);
-          border-radius: 18px;
+          border: 1px solid var(--border-subtle);
+          border-radius: 14px;
           padding: 20px;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          gap: 18px;
+          gap: 16px;
           cursor: pointer;
           position: relative;
           overflow: hidden;
-          box-shadow: 0 4px 0 var(--card-edge);
-          transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+          transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
         }
 
         .curr-cassette-card:hover {
-          transform: translateY(-5px);
+          transform: translateY(-2px);
           border-color: var(--world-accent);
-          box-shadow: 0 8px 0 var(--card-edge), 0 12px 24px rgba(0, 0, 0, 0.4);
+          box-shadow: var(--shadow-md);
         }
 
         .curr-cassette-card.is-mastered {

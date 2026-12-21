@@ -93,12 +93,11 @@ export const ModuleDetailPage: React.FC = () => {
       <div
         className="cyber-corner-box"
         style={{
-          padding: '30px 34px',
-          background:
-            'radial-gradient(circle at 88% 15%, rgba(139, 92, 246, 0.16) 0%, transparent 45%), var(--bg-surface)',
-          border: '2px solid var(--border-muted)',
-          borderRadius: 24,
-          boxShadow: 'var(--shadow-lg)',
+          padding: '28px 32px',
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 20,
+          boxShadow: 'var(--shadow-sm)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -186,10 +185,9 @@ export const ModuleDetailPage: React.FC = () => {
             alignItems: 'center',
             gap: 16,
             background: 'var(--bg-app)',
-            padding: '16px 22px',
-            borderRadius: 18,
-            border: '1.5px solid var(--border-muted)',
-            boxShadow: '0 4px 0 var(--card-edge)',
+            padding: '14px 20px',
+            borderRadius: 14,
+            border: '1px solid var(--border-subtle)',
           }}
         >
           <ProgressRing progress={progressPercent} size={58} strokeWidth={5} />
@@ -242,7 +240,7 @@ export const ModuleDetailPage: React.FC = () => {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   gap: 16,
-                  borderLeft: isCompleted ? '5px solid #10b981' : '5px solid #8b5cf6',
+                  borderLeft: isCompleted ? '3px solid #10b981' : '3px solid var(--accent-primary)',
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16, minWidth: 0 }}>
@@ -251,17 +249,16 @@ export const ModuleDetailPage: React.FC = () => {
                       width: 36,
                       height: 36,
                       borderRadius: 10,
-                      background: isCompleted ? '#10b981' : 'var(--bg-app)',
-                      border: '1.5px solid var(--border-muted)',
-                      color: isCompleted ? '#090d16' : 'var(--text-primary)',
+                      background: isCompleted ? 'rgba(16, 185, 129, 0.14)' : 'var(--bg-app)',
+                      border: isCompleted ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid var(--border-subtle)',
+                      color: isCompleted ? '#059669' : 'var(--text-primary)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontFamily: 'var(--font-mono)',
                       fontSize: 13,
-                      fontWeight: 800,
+                      fontWeight: 700,
                       flexShrink: 0,
-                      boxShadow: '0 2px 0 var(--card-edge)',
                     }}
                   >
                     {isCompleted ? <CheckCircle2 size={18} /> : `0${idx + 1}`}
@@ -342,7 +339,7 @@ export const ModuleDetailPage: React.FC = () => {
                     display: 'flex',
                     flexDirection: 'column',
                     justifyContent: 'space-between',
-                    borderTop: isDone ? '4px solid #10b981' : '4px solid #22d3ee',
+                    borderTop: isDone ? '3px solid #10b981' : '3px solid #0284c7',
                   }}
                 >
                   <div>
@@ -395,8 +392,8 @@ export const ModuleDetailPage: React.FC = () => {
             style={{
               padding: '24px 28px',
               background:
-                'linear-gradient(135deg, rgba(251, 191, 36, 0.12) 0%, var(--bg-surface) 70%)',
-              border: '2px solid rgba(251, 191, 36, 0.45)',
+                'linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, var(--bg-surface) 65%)',
+              border: '1px solid rgba(245, 158, 11, 0.3)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',

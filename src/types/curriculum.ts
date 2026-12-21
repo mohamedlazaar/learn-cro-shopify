@@ -1,4 +1,4 @@
-export type TrackType = 'cro' | 'dev';
+export type TrackType = 'cro' | 'dev' | 'copywriting';
 
 export interface Phase {
   id: string;
@@ -25,7 +25,10 @@ export interface Module {
 
 export interface SectionPractice {
   id?: string;
-  type?: 'multiple-choice' | 'scenario' | 'code' | 'calculation';
+  type?: 'multiple-choice' | 'scenario' | 'code' | 'calculation' | 'workbench';
+  /** Workbench practice: hands-on instruction and a model "optimized" answer. */
+  instruction?: string;
+  exampleOptimized?: string;
   question: string;
   options: string[];
   correctIndex: number;

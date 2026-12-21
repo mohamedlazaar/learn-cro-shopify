@@ -214,19 +214,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onCloseMobile })
           top: 0;
           left: 0;
           background: var(--bg-sidebar);
-          border-right: 1.5px solid var(--border-subtle);
+          border-right: 1px solid var(--border-subtle);
           display: flex;
           flex-direction: column;
           z-index: 999;
           transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-          box-shadow: 6px 0 30px rgba(0, 0, 0, 0.35);
         }
 
         .sidebar-backdrop {
           position: fixed;
           inset: 0;
-          background: rgba(0, 0, 0, 0.72);
-          backdrop-filter: blur(6px);
+          background: rgba(15, 23, 42, 0.45);
+          backdrop-filter: blur(4px);
           z-index: 998;
         }
 
@@ -235,35 +234,33 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onCloseMobile })
           display: flex;
           align-items: center;
           justify-content: space-between;
-          padding: 0 16px;
-          border-bottom: 1.5px dashed var(--border-subtle);
-          background: linear-gradient(90deg, rgba(139, 92, 246, 0.08) 0%, transparent 100%);
+          padding: 0 18px;
+          border-bottom: 1px solid var(--border-subtle);
         }
 
         .sidebar-brand-link {
           display: flex;
           align-items: center;
-          gap: 12px;
+          gap: 11px;
           text-decoration: none;
           color: inherit;
         }
 
         .brand-icon-box {
-          width: 36px;
-          height: 36px;
+          width: 34px;
+          height: 34px;
           border-radius: 10px;
-          background: linear-gradient(135deg, #a3e635 0%, #10b981 50%, #22d3ee 100%);
-          border: 2px solid #090d16;
+          background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
           display: flex;
           align-items: center;
           justify-content: center;
-          color: #090d16;
-          box-shadow: 0 3px 0 #090d16, 0 0 18px rgba(163, 230, 53, 0.4);
-          transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+          color: #ffffff;
+          box-shadow: 0 2px 8px rgba(79, 70, 229, 0.32);
+          transition: transform 0.18s ease;
         }
 
         .sidebar-brand-link:hover .brand-icon-box {
-          transform: rotate(-8deg) scale(1.08);
+          transform: scale(1.04);
         }
 
         .brand-text-wrap {
@@ -327,41 +324,41 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onCloseMobile })
         }
 
         .nav-group {
-          background: rgba(255, 255, 255, 0.015);
-          border: 1px solid var(--border-subtle);
-          border-radius: 14px;
-          padding: 10px 8px 8px;
+          background: transparent;
+          border: none;
+          border-radius: 0;
+          padding: 0;
         }
 
         [data-theme="light"] .nav-group {
-          background: rgba(15, 23, 42, 0.02);
+          background: transparent;
         }
 
         .nav-group-heading {
           display: flex;
           align-items: center;
           gap: 7px;
-          font-family: var(--font-mono);
-          font-size: 10px;
+          font-family: var(--font-sans);
+          font-size: 10.5px;
           font-weight: 700;
           text-transform: uppercase;
-          letter-spacing: 0.09em;
+          letter-spacing: 0.07em;
           color: var(--text-muted);
-          padding: 0 8px 8px;
+          padding: 0 10px 7px;
         }
 
         .nav-group-dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 2px;
+          width: 5px;
+          height: 5px;
+          border-radius: 50%;
           background: var(--group-accent, var(--accent-primary));
-          box-shadow: 0 0 8px var(--group-accent, var(--accent-primary));
+          box-shadow: none;
         }
 
         .nav-group-items {
           display: flex;
           flex-direction: column;
-          gap: 3px;
+          gap: 2px;
         }
 
         .nav-item-link {
@@ -372,52 +369,50 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onCloseMobile })
           border-radius: 10px;
           color: var(--text-secondary);
           text-decoration: none;
-          font-family: var(--font-heading);
-          font-size: 13px;
-          font-weight: 600;
+          font-family: var(--font-sans);
+          font-size: 13.5px;
+          font-weight: 500;
           border: 1px solid transparent;
-          transition: all 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
+          transition: background 0.15s ease, color 0.15s ease;
           position: relative;
         }
 
         .nav-item-link:hover {
           background: var(--bg-surface-hover);
           color: var(--text-primary);
-          transform: translateX(3px);
-          border-color: var(--border-subtle);
-        }
-
-        [dir="rtl"] .nav-item-link:hover {
-          transform: translateX(-3px);
         }
 
         .nav-item-link.is-active {
-          background: linear-gradient(90deg, rgba(139, 92, 246, 0.22) 0%, rgba(34, 211, 238, 0.08) 100%);
-          color: var(--text-primary);
-          font-weight: 700;
-          border-color: var(--group-accent, var(--accent-primary));
-          box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), 0 0 16px rgba(139, 92, 246, 0.2);
+          background: var(--accent-muted);
+          color: var(--accent-primary);
+          font-weight: 600;
+          border-color: transparent;
+          box-shadow: none;
         }
 
         .nav-item-icon {
           width: 26px;
           height: 26px;
           border-radius: 7px;
-          background: var(--bg-app);
-          border: 1px solid var(--border-subtle);
+          background: transparent;
+          border: none;
           display: flex;
           align-items: center;
           justify-content: center;
-          color: var(--text-secondary);
+          color: var(--text-muted);
           flex-shrink: 0;
-          transition: all 0.16s ease;
+          transition: color 0.15s ease, background 0.15s ease;
+        }
+
+        .nav-item-link:hover .nav-item-icon {
+          color: var(--text-primary);
         }
 
         .nav-item-link.is-active .nav-item-icon {
-          background: var(--group-accent, var(--accent-primary));
-          color: #090d16;
-          border-color: #090d16;
-          box-shadow: 0 0 10px var(--group-accent, var(--accent-primary));
+          background: var(--accent-primary);
+          color: #ffffff;
+          border: none;
+          box-shadow: none;
         }
 
         .nav-item-label {
@@ -468,19 +463,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onCloseMobile })
         /* Sidebar Footer / RPG Player Passport */
         .sidebar-footer {
           padding: 12px;
-          border-top: 1.5px dashed var(--border-subtle);
-          background: var(--bg-surface);
+          border-top: 1px solid var(--border-subtle);
+          background: var(--bg-sidebar);
         }
 
         .level-card {
-          background: linear-gradient(145deg, var(--bg-surface-elevated) 0%, var(--bg-app) 100%);
-          border: 1.5px solid var(--border-muted);
-          border-radius: 14px;
+          background: var(--bg-surface-elevated);
+          border: 1px solid var(--border-subtle);
+          border-radius: 12px;
           padding: 12px;
           display: flex;
           flex-direction: column;
           gap: 8px;
-          box-shadow: 0 4px 0 var(--card-edge);
         }
 
         .level-card-top {
@@ -493,17 +487,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, onCloseMobile })
           width: 32px;
           height: 32px;
           border-radius: 9px;
-          background: linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%);
-          border: 1.5px solid rgba(255, 255, 255, 0.3);
+          background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
           color: #ffffff;
-          font-family: var(--font-display);
+          font-family: var(--font-heading);
           font-size: 12px;
-          font-weight: 800;
+          font-weight: 700;
           display: flex;
           align-items: center;
           justify-content: center;
           flex-shrink: 0;
-          box-shadow: 0 2px 8px rgba(139, 92, 246, 0.4);
         }
 
         .level-user-info {

@@ -1,5 +1,6 @@
 import { Exercise } from '../types/curriculum';
 import { SHOPIFY_DEV_EXERCISES } from './shopifyDevExercises';
+import { COPYWRITING_EXERCISES } from './copywritingExercises';
 
 const CRO_EXERCISES: Exercise[] = [
   // Module 1: CRO & Ecommerce Fundamentals
@@ -1491,7 +1492,11 @@ Lead CRO Engineer: [Your Name]
   },
 ];
 
-export const ALL_EXERCISES: Exercise[] = [...CRO_EXERCISES, ...SHOPIFY_DEV_EXERCISES];
+export const ALL_EXERCISES: Exercise[] = [
+  ...CRO_EXERCISES,
+  ...SHOPIFY_DEV_EXERCISES,
+  ...COPYWRITING_EXERCISES,
+];
 
 export function getExerciseBySlug(slug: string): Exercise | undefined {
   return ALL_EXERCISES.find((ex) => ex.slug === slug);

@@ -31,12 +31,11 @@ export const PhaseDetailPage: React.FC = () => {
       <div
         className="cyber-corner-box"
         style={{
-          padding: '32px 36px',
-          background:
-            'radial-gradient(circle at 90% 20%, rgba(163, 230, 53, 0.14) 0%, transparent 45%), var(--bg-surface)',
-          border: '2px solid var(--border-muted)',
-          borderRadius: 24,
-          boxShadow: 'var(--shadow-lg)',
+          padding: '28px 32px',
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 20,
+          boxShadow: 'var(--shadow-sm)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -82,10 +81,9 @@ export const PhaseDetailPage: React.FC = () => {
             alignItems: 'center',
             gap: 16,
             background: 'var(--bg-app)',
-            padding: '16px 22px',
-            borderRadius: 18,
-            border: '1.5px solid var(--border-muted)',
-            boxShadow: '0 4px 0 var(--card-edge)',
+            padding: '14px 20px',
+            borderRadius: 14,
+            border: '1px solid var(--border-subtle)',
           }}
         >
           <ProgressRing progress={phaseProgress} size={58} strokeWidth={5} />

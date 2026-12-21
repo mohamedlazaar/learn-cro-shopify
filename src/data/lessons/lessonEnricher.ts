@@ -469,6 +469,24 @@ How Senior Shopify CRO Engineers Execute This in Production:
 function buildLessonDeepDive(lesson: Lesson): LessonDeepDive {
   if (lesson.deepDive) return lesson.deepDive;
 
+  if (lesson.id.startsWith('copy-')) {
+    return {
+      title: `Copywriter’s Execution Playbook: ${lesson.title}`,
+      overview: `To master "${lesson.title}", treat copywriting as a repeatable research-and-persuasion system rather than waiting for inspiration. Every line should earn attention, mirror customer language, and reduce buying hesitation.`,
+      realWorldScenario:
+        lesson.visualExample?.brandScenario ||
+        `A growing DTC brand noticed strong ad click-through rates but stalled conversions because their messaging missed the mark on ${lesson.title.toLowerCase()}. By mining verbatim customer reviews, rewriting around clarity and proof, and validating with a 5-second test, the team unlocked a major lift in conversion rate.`,
+      technicalPlaybook: [
+        `Step 1 — Voice-of-Customer Grounding: Pull 15–30 real customer quotes (reviews, Reddit, support tickets) tagged into Motivation, Value, and Anxiety before drafting.`,
+        `Step 2 — Execute Core Objective: ${lesson.objectives[0] || 'Match the opening angle to the reader’s exact awareness level.'}`,
+        `Step 3 — Draft Fast & Apply Structure: ${lesson.objectives[1] || 'Apply PAS, AIDA, or BAB and connect every feature to an emotional benefit.'}`,
+        `Step 4 — Run the 7-Sweep Edit: ${lesson.checklist[0] || 'Cut fluff, sharpen specificity, and read every sentence out loud.'}`,
+        `Step 5 — Validate & Test: ${lesson.checklist[1] || 'Run a 5-second clarity check and measure downstream conversions.'}`,
+      ],
+      clientPitchTip: `"Rather than guessing what sounds catchy, we grounded ${lesson.title} in verbatim Voice-of-Customer research so prospects feel immediately understood and confident clicking buy."`,
+    };
+  }
+
   return {
     title: `Masterclass Implementation Playbook: ${lesson.title}`,
     overview: `To master "${lesson.title}" at a professional level, treat it as a repeatable engineering and behavioral system rather than an isolated design tweak. Every improvement here directly reduces cognitive or mechanical friction in the Shopify buying journey.`,
@@ -491,6 +509,40 @@ function buildLessonDeepDive(lesson: Lesson): LessonDeepDive {
  */
 function buildLessonSimpleEnglish(lesson: Lesson): LessonSimpleEnglish {
   if (lesson.simpleEnglish) return lesson.simpleEnglish;
+
+  if (lesson.id.startsWith('copy-')) {
+    return {
+      coreIdea: `In plain language: "${lesson.title}" is about using clear, human, customer-backed words so your reader immediately understands how you help them and feels confident taking action.`,
+      simplifiedTerms: [
+        {
+          term: 'VoC (Voice of Customer)',
+          simpleMeaning: 'The exact words and phrases real buyers use when describing their pain, desires, and doubts.',
+          analogy: 'Like letting your happiest customers write your headlines for you.',
+        },
+        {
+          term: 'UVP (Unique Value Proposition)',
+          simpleMeaning: 'A clear 1–2 sentence promise explaining what you sell, who it’s for, and why it beats alternatives.',
+          analogy: 'Your 5-second elevator pitch at the very top of the page.',
+        },
+        {
+          term: 'Click Trigger',
+          simpleMeaning: 'A tiny reassuring line right beneath a button that removes last-second fear (like "No credit card required").',
+          analogy: 'A friendly store clerk saying "Try it on — free returns if it doesn’t fit!"',
+        },
+      ],
+      sectionSummaries: lesson.sections.map((sec, i) => ({
+        heading: sec.heading,
+        simpleSummary:
+          lesson.objectives[i] ||
+          lesson.checklist[i] ||
+          `Focus on clarity, customer language, and concrete proof when applying ${sec.heading}.`,
+      })),
+      keyTakeaway:
+        lesson.checklist[0] ||
+        lesson.objectives[0] ||
+        'Clarity beats cleverness: research first, write to one reader, prove every claim, and edit ruthlessly.',
+    };
+  }
 
   return {
     coreIdea: `In plain language: "${lesson.title}" is about making your Shopify store clearer, faster, and more trustworthy so shoppers never have to guess, wait, or work hard to buy from you.`,

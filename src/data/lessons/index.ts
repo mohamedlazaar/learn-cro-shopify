@@ -6,7 +6,9 @@ import { PHASE_4_LESSONS } from './phase4';
 import { PHASE_5_LESSONS } from './phase5';
 import { PHASE_6_LESSONS } from './phase6';
 import { SHOPIFY_DEV_LESSONS } from './shopifyDevLessons';
+import { COPYWRITING_LESSONS } from './copywritingLessons';
 import { enrichLesson } from './lessonEnricher';
+import { applyRewrites } from './rewrites';
 
 const RAW_LESSONS: Lesson[] = [
   ...PHASE_1_LESSONS,
@@ -16,9 +18,10 @@ const RAW_LESSONS: Lesson[] = [
   ...PHASE_5_LESSONS,
   ...PHASE_6_LESSONS,
   ...SHOPIFY_DEV_LESSONS,
+  ...COPYWRITING_LESSONS,
 ];
 
-export const ALL_LESSONS: Lesson[] = RAW_LESSONS.map(enrichLesson);
+export const ALL_LESSONS: Lesson[] = applyRewrites(RAW_LESSONS).map(enrichLesson);
 
 export function getLessonBySlug(slug: string): Lesson | undefined {
   const lesson = ALL_LESSONS.find((l) => l.slug === slug);

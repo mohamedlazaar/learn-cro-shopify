@@ -19,12 +19,10 @@
   flex-wrap: wrap;
   gap: 24px;
   padding: 28px 32px;
-  background:
-    radial-gradient(circle at 90% 10%, rgba(163, 230, 53, 0.12) 0%, transparent 45%),
-    linear-gradient(135deg, rgba(139, 92, 246, 0.14) 0%, var(--bg-surface) 65%);
-  border: 2px solid var(--border-muted);
-  border-radius: 24px;
-  box-shadow: var(--shadow-lg);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  box-shadow: var(--shadow-sm);
 }
 
 .tp-coach-left {
@@ -81,14 +79,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
-  border-radius: 10px;
+  padding: 5px 11px;
+  border-radius: 8px;
   background: var(--bg-app);
   border: 1px solid var(--border-subtle);
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
   color: var(--text-secondary);
-  box-shadow: 0 2px 0 var(--card-edge);
 }
 
 .tp-stat-chip strong {
@@ -98,13 +95,12 @@
 /* Interactive Brain Battery Reactor */
 .tp-battery-widget {
   background: var(--bg-app);
-  border: 1.5px solid var(--border-muted);
-  border-radius: 18px;
-  padding: 14px 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  box-shadow: 0 4px 0 var(--card-edge);
+  gap: 9px;
 }
 
 .tp-battery-header {
@@ -186,11 +182,11 @@
 /* SECTION 2: HOLOGRAPHIC QUEST BOARDING PASS */
 .tp-quest-ticket {
   background: var(--bg-surface);
-  border: 2px solid var(--border-muted);
-  border-radius: 26px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
   display: grid;
   grid-template-columns: 1fr auto 220px;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-md);
   position: relative;
   overflow: hidden;
 }
@@ -201,8 +197,8 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 5px;
-  background: linear-gradient(90deg, #a3e635 0%, #22d3ee 50%, #8b5cf6 100%);
+  height: 3px;
+  background: linear-gradient(90deg, #6366f1 0%, #06b6d4 100%);
 }
 
 @media (max-width: 860px) {
@@ -312,15 +308,15 @@
 }
 
 .tp-ticket-perforation {
-  width: 2px;
-  border-left: 3px dashed var(--border-muted);
+  width: 1px;
+  border-left: 1px dashed var(--border-subtle);
   margin: 22px 0;
   position: relative;
 }
 
 .tp-ticket-stub {
   padding: 28px 20px;
-  background: linear-gradient(180deg, rgba(139, 92, 246, 0.08) 0%, rgba(34, 211, 238, 0.05) 100%);
+  background: var(--bg-app);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -332,32 +328,32 @@
 .stub-label {
   font-family: var(--font-mono);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--text-muted);
 }
 
 .stub-code {
   font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--neon-cyan);
-  background: var(--bg-app);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-primary);
+  background: var(--bg-surface);
   padding: 4px 10px;
   border-radius: 6px;
   border: 1px solid var(--border-subtle);
 }
 
 .stub-ring-box {
-  width: 60px;
-  height: 60px;
-  border-radius: 18px;
-  background: var(--bg-app);
-  border: 1.5px solid var(--border-muted);
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 3px 0 var(--card-edge);
+  box-shadow: var(--shadow-sm);
 }
 
 .stub-meta {
@@ -379,13 +375,13 @@
 /* SECTION 3: SYNAPSE MEMORY ARCADE (3D STACKED FLASHCARD DECK) */
 .tp-review-card {
   background: var(--bg-surface);
-  border: 2px solid var(--border-muted);
-  border-radius: 24px;
-  padding: 28px 32px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  padding: 28px 30px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  box-shadow: var(--shadow-md);
+  gap: 18px;
+  box-shadow: var(--shadow-sm);
 }
 
 .tp-review-header {
@@ -397,23 +393,22 @@
 }
 
 .tp-synapse-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #8b5cf6 0%, #22d3ee 100%);
-  color: #ffffff;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--accent-muted);
+  color: var(--accent-primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 3px 0 #090d16;
 }
 
 .tp-review-empty {
   padding: 32px 24px;
   text-align: center;
   background: var(--bg-app);
-  border: 1.5px dashed var(--border-muted);
-  border-radius: 18px;
+  border: 1px dashed var(--border-muted);
+  border-radius: 14px;
 }
 
 .tp-empty-trophy {
@@ -423,33 +418,23 @@
 
 .tp-flashcard-stack {
   position: relative;
-  padding-bottom: 8px;
+  padding-bottom: 0;
 }
 
 .tp-flashcard-stack::before {
-  content: '';
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 0;
-  height: 20px;
-  background: var(--bg-surface-active);
-  border: 1.5px solid var(--border-muted);
-  border-radius: 18px;
-  z-index: 0;
+  display: none;
 }
 
 .tp-review-item-box {
   position: relative;
   z-index: 1;
   background: var(--bg-app);
-  border: 2px solid var(--border-muted);
-  border-radius: 18px;
-  padding: 24px 28px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 22px 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  box-shadow: 0 6px 0 var(--card-edge);
+  gap: 14px;
 }
 
 .tp-card-counter {
@@ -485,16 +470,16 @@
 
 .tp-outcome-btn {
   padding: 11px 16px;
-  border-radius: 12px;
-  border: 1.5px solid var(--border-muted);
-  background: var(--bg-surface-elevated);
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
   color: var(--text-primary);
   font-family: var(--font-heading);
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 3px 0 var(--card-edge);
-  transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: var(--shadow-sm);
+  transition: all 0.15s ease;
 }
 
 .tp-outcome-btn:hover {
@@ -534,29 +519,30 @@
 
 .tp-bento-tile {
   background: var(--bg-surface);
-  border: 2px solid var(--border-subtle);
-  border-radius: 22px;
-  padding: 24px 26px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 24px;
   text-decoration: none;
   color: inherit;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 16px;
-  box-shadow: var(--shadow-md);
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
   position: relative;
   overflow: hidden;
 }
 
 .tp-bento-tile:hover {
-  transform: translateY(-5px);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
-.tp-bento-tile.tile-lime:hover { border-color: #a3e635; }
-.tp-bento-tile.tile-cyan:hover { border-color: #22d3ee; }
-.tp-bento-tile.tile-coral:hover { border-color: #fb7185; }
-.tp-bento-tile.tile-amber:hover { border-color: #fbbf24; }
+.tp-bento-tile.tile-lime:hover { border-color: #10b981; }
+.tp-bento-tile.tile-cyan:hover { border-color: #06b6d4; }
+.tp-bento-tile.tile-coral:hover { border-color: #f43f5e; }
+.tp-bento-tile.tile-amber:hover { border-color: #f59e0b; }
 
 .bento-top {
   display: flex;
@@ -567,7 +553,7 @@
 .bento-tag {
   font-family: var(--font-mono);
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--text-muted);
 }
@@ -575,19 +561,16 @@
 .bento-icon-wrap {
   width: 38px;
   height: 38px;
-  border-radius: 11px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid #090d16;
-  box-shadow: 0 3px 0 #090d16;
-  color: #090d16;
 }
 
-.bento-icon-wrap.lime { background: #a3e635; }
-.bento-icon-wrap.cyan { background: #22d3ee; }
-.bento-icon-wrap.coral { background: #fb7185; color: #fff; }
-.bento-icon-wrap.amber { background: #fbbf24; }
+.bento-icon-wrap.lime { background: rgba(16, 185, 129, 0.12); color: #059669; }
+.bento-icon-wrap.cyan { background: rgba(6, 182, 212, 0.12); color: #0284c7; }
+.bento-icon-wrap.coral { background: rgba(244, 63, 94, 0.12); color: #e11d48; }
+.bento-icon-wrap.amber { background: rgba(245, 158, 11, 0.12); color: #d97706; }
 
 .bento-title {
   font-size: 19px;
@@ -617,10 +600,10 @@
 /* SECTION 5: THE 6-WORLD SKILL TREE MAP */
 .tp-curriculum-collapsible {
   background: var(--bg-surface);
-  border: 2px solid var(--border-muted);
-  border-radius: 24px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
   overflow: hidden;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .tp-curriculum-trigger {
@@ -683,9 +666,9 @@
 
 .tp-world-node-card {
   background: var(--bg-app);
-  border: 1.5px solid var(--border-subtle);
-  border-left: 5px solid var(--node-accent, var(--accent-primary));
-  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--node-accent, var(--accent-primary));
+  border-radius: 14px;
   padding: 18px 20px;
   text-decoration: none;
   color: var(--text-primary);
@@ -695,18 +678,18 @@
   gap: 10px;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 3px 0 var(--card-edge);
-  transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 [dir="rtl"] .tp-world-node-card {
-  border-left: 1.5px solid var(--border-subtle);
-  border-right: 5px solid var(--node-accent, var(--accent-primary));
+  border-left: 1px solid var(--border-subtle);
+  border-right: 3px solid var(--node-accent, var(--accent-primary));
 }
 
 .tp-world-node-card:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   border-color: var(--node-accent, var(--accent-primary));
+  box-shadow: var(--shadow-sm);
 }
 
 .tp-world-watermark {
