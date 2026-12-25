@@ -1490,6 +1490,86 @@ Lead CRO Engineer: [Your Name]
     tolerance: 0.05,
     explanation: 'New Orders = 5,000,000 * 0.0270 = 135,000 orders (+10,000 orders). New Gross Revenue = 135,000 * $160 = $21,600,000. Incremental Revenue = $21,600,000 - $20,000,000 = $1,600,000 added directly to top-line enterprise growth.',
   },
+
+  // =========================================================================
+  // Module 25: Real-World Client Execution: Day 1 to Project Handoff
+  // =========================================================================
+  {
+    id: 'ex-m25-writeup',
+    moduleId: 'module-25',
+    slug: 'real-job-client-kickoff-audit-and-roadmap-plan',
+    title: 'Real-Job Simulation: Day 1 Onboarding, Decision Tree & Wave 1 Roadmap',
+    type: 'writeup',
+    difficulty: 'medium',
+    xp: 50,
+    minWordCount: 180,
+    prompt: `A Shopify DTC coffee brand ($1.8M/yr, 14,000 monthly sessions, 82% mobile, 260 monthly orders) just hired you for a 30-day optimization sprint. Their founder says: "Our mobile sales are sluggish — fix whatever will make the biggest impact!"
+During your 48-hour audit you find:
+1. Mobile PDP hero image is 3.4MB and lazy-loaded (LCP = 5.1s).
+2. The "Brew Guide" link opens a broken 404 page (11% of mobile shoppers tap it).
+3. 24 out of 60 reviews say "I wasn't sure if whole-bean or ground fits my drip machine."
+4. Homepage brand story section gets only 9% of traffic.
+
+Write your real-world consultant execution plan:
+- Day 1 Access & Kickoff Checklist (3 exact items you request safely)
+- Next-Step Decision Tree & ICE Priority Order (what ships immediately vs. what gets validated/tested, and WHY given 14k sessions)
+- Your Safe Shipping & 12-Point QA Summary before going live
+- 1-Paragraph Executive Report structure for Day 28.`,
+    starterWriteup: `1. Day 1 Safe Access & Kickoff Alignment:
+- Tools & Safe Access Requested: 
+- North Star KPI & Guardrails: 
+
+2. 4-Path Decision Tree & ICE Prioritization (14k monthly sessions):
+- Priority #1 (Path & ICE Score): 
+- Priority #2 (Path & ICE Score): 
+- Priority #3 (Path & ICE Score): 
+- What goes to Backlog (and why): 
+
+3. Safe Staging Build & Pre-Launch QA Plan:
+- 
+
+4. Day 28 Executive Report & Wave 2 Next Step:
+- `,
+    rubric: [
+      { criterion: 'Safe Day 1 Onboarding & Scope', points: 6, description: 'Requests Collaborator Access (never passwords), GA4, Clarity, and reviews, and sets clear KPI + guardrails.' },
+      { criterion: 'Accurate Decision Tree & Traffic Logic', points: 8, description: 'Ships broken 404 & LCP bugs immediately, recognizes 14k sessions is low for slow A/B tests, and deprioritizes low-traffic homepage.' },
+      { criterion: 'Safe Staging, QA & Executive Handoff', points: 6, description: 'Uses duplicated staging theme + real-phone QA + 14-day measurement and Wave 2 proposal.' },
+    ],
+  },
+  {
+    id: 'ex-m25-mcq',
+    moduleId: 'module-25',
+    slug: 'real-job-next-step-decision-diagnostic',
+    title: 'Client Triage Diagnostic: Choosing the Exact Next Step',
+    type: 'multiple-choice',
+    difficulty: 'easy',
+    xp: 25,
+    prompt: 'You just finished a 48-hour audit for a new Shopify client (65,000 monthly sessions). You discovered: (1) GA4 is double-counting purchases, (2) the mobile Cart Drawer checkout button is cut off on iPhone SE, and (3) you have a bold idea to test a new bundle offer on the PDP. What is the exact right sequence?',
+    options: [
+      'Launch the PDP bundle A/B test first so you look creative, then fix GA4 next month.',
+      'Fix GA4 tracking first (Path 1), immediately ship the broken mobile Cart Drawer fix via staging QA (Path 2), and then run the PDP bundle as a clean A/B test (Path 3).',
+      'Run a 4-week A/B test comparing the broken Cart Drawer against the fixed Cart Drawer.',
+      'Redesign the entire store theme from scratch before touching tracking.',
+    ],
+    correctIndex: 1,
+    explanation: 'Follow the 4-Path Decision Tree: you cannot measure anything with broken GA4 (Path 1), obvious broken UI bugs should be fixed and shipped immediately without wasting an A/B test (Path 2), and strategic bets on high-traffic stores belong in clean A/B tests (Path 3).',
+  },
+  {
+    id: 'ex-m25-fill',
+    moduleId: 'module-25',
+    slug: 'four-lens-audit-and-ice-framework-drill',
+    title: 'Framework Drill: The 4-Lens Audit & ICE Prioritization',
+    type: 'fill-blank',
+    difficulty: 'easy',
+    xp: 20,
+    prompt: 'Complete the three core prioritization factors used to rank audit findings on a real client project.',
+    blanks: [
+      { id: 'b1', label: 'I in ICE — How much revenue/traffic the fix touches', answer: 'impact', hint: 'Starts with I' },
+      { id: 'b2', label: 'C in ICE — How strongly GA4, Clarity & VoC evidence back the idea', answer: 'confidence', hint: 'Starts with C' },
+      { id: 'b3', label: 'E in ICE — How fast and safely it can be built and QA’d', answer: 'ease', hint: 'Starts with E' },
+    ],
+    explanation: 'ICE (Impact + Confidence + Ease) gives you a transparent, objective score from 1–5 per factor so you and your client always know which fix goes first.',
+  },
 ];
 
 export const ALL_EXERCISES: Exercise[] = [

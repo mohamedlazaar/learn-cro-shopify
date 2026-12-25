@@ -50,9 +50,9 @@ export const CRO_PHASES: Phase[] = [
     id: 'phase-6',
     order: 6,
     title: 'Mastery & Enterprise QA',
-    weeks: 'Weeks 21–24',
-    description: 'Harness behavioral economics & choice architecture, engineer predictive search and faceted filtering, automate A/B testing with Playwright CI/CD, and sit for the Master CRO Certification Exam.',
-    moduleIds: ['module-21', 'module-22', 'module-23', 'module-24'],
+    weeks: 'Weeks 21–25',
+    description: 'Harness behavioral economics & choice architecture, engineer predictive search and faceted filtering, automate A/B testing with Playwright CI/CD, pass the Master CRO Certification Exam, and master end-to-end real-world client execution from Day 1 to project handoff.',
+    moduleIds: ['module-21', 'module-22', 'module-23', 'module-24', 'module-25'],
     trackId: 'cro',
   },
 ];

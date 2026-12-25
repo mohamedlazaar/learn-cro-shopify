@@ -1633,6 +1633,71 @@ const CRO_QUIZZES: Quiz[] = [
       },
     ],
   },
+
+  // Module 25
+  {
+    id: 'quiz-module-25',
+    moduleId: 'module-25',
+    slug: 'quiz-module-25',
+    title: 'Boss Quiz: Real-World Client Execution (Day 1 to Handoff)',
+    questions: [
+      {
+        question: 'On Day 1 of a new Shopify client project, what is the safest, professional way to gain store access?',
+        options: [
+          'Ask the founder to text you their personal Shopify owner email and password.',
+          'Send a scoped Collaborator Access request from your Shopify Partner Dashboard using their 4-digit Collaborator Code.',
+          'Create a brand-new Shopify store and manually copy their products.',
+          'Edit their live store using Chrome DevTools only.',
+        ],
+        correctIndex: 1,
+        explanation: 'Shopify Partner Collaborator Access keeps credentials secure, uses granular permissions, and does not take up one of the merchant’s paid staff seats.',
+      },
+      {
+        question: 'During your 48-hour Discovery Audit, which exact sequence gives you the clearest diagnosis fastest?',
+        options: [
+          'Guessing 20 ideas first, then checking analytics next month.',
+          'GA4/Shopify Analytics (WHERE the leak is) → Microsoft Clarity recordings/heatmaps (WHAT users did) → VoC reviews/support (WHY they hesitated) → Real-phone & PageSpeed walkthrough.',
+          'Only checking desktop PageSpeed scores.',
+          'Reading only 5-star reviews on the homepage.',
+        ],
+        correctIndex: 1,
+        explanation: 'Combining quantitative location (GA4), behavioral evidence (Clarity), customer voice (VoC), and a real-phone check creates an airtight, indisputable diagnosis.',
+      },
+      {
+        question: 'When should you "Just Fix & Ship" an issue instead of running a multi-week A/B test?',
+        options: [
+          'Never — every single typo requires a 4-week A/B test.',
+          'Whenever it is an obvious bug, broken link, severe mobile overlap, or speed killer (like a lazy-loaded LCP hero image), OR when store traffic is too low for statistically powered A/B tests.',
+          'Only when you don’t feel like setting up analytics.',
+          'Whenever the CEO dislikes a font color.',
+        ],
+        correctIndex: 1,
+        explanation: 'Never waste testing slots on obvious broken UX/speed bugs, and on low-traffic stores validate copy/UX qualitatively (5-second tests, Clarity) and ship high-conviction improvements directly.',
+      },
+      {
+        question: 'Why should you ALWAYS build changes in a duplicated staging theme and launch Monday–Wednesday mornings instead of Friday at 5 PM?',
+        options: [
+          'Because Shopify turns off servers on weekends.',
+          'A duplicated theme provides an instant 1-click rollback safety net, and launching early in the week lets you actively monitor live orders, Clarity recordings, and GA4 events without risking a weekend sale.',
+          'Because CSS animations only compile on Mondays.',
+          'Because clients never check email on Mondays.',
+        ],
+        correctIndex: 1,
+        explanation: 'Protecting live revenue with a 1-click rollback theme, a 12-point real-phone QA gate, and monitored weekday launches is the hallmark of a reliable senior pro.',
+      },
+      {
+        question: 'Your first A/B test for a client finishes after 14 days with a flat, inconclusive result. What is the best executive response?',
+        options: [
+          'Cherry-pick one lucky day when it was up +15% and claim victory.',
+          'Present the result transparently, share the behavioral learning uncovered from segments/Clarity, note that testing protected the store, and pitch the data-backed Iteration #2.',
+          'Delete the test from the report and hope the client doesn’t ask.',
+          'Cancel the contract immediately.',
+        ],
+        correctIndex: 1,
+        explanation: '60%–70% of real-world tests are flat or losing. Transparent scientific reporting paired with a clear next iteration builds deep executive trust and long-term retainers.',
+      },
+    ],
+  },
 ];
 
 export const ALL_QUIZZES: Quiz[] = [

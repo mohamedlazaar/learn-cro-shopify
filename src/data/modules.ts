@@ -289,6 +289,18 @@ export const CRO_MODULES: Module[] = [
     quizId: 'quiz-module-24',
     trackId: 'cro',
   },
+  {
+    id: 'module-25',
+    phaseId: 'phase-6',
+    order: 25,
+    title: 'Real-World Client Execution: Day 1 to Project Handoff',
+    summary: 'Step-by-step playbook for your first real CRO, Shopify, or Copywriting job: Day 1 onboarding & safe access, the 48-hour audit tool stack, deciding the next step without guessing, safe staging & QA shipping, and executive reporting & handoff.',
+    estimatedMinutes: 175,
+    lessonIds: ['m25-l1', 'm25-l2', 'm25-l3', 'm25-l4', 'm25-l5'],
+    exerciseIds: ['ex-m25-writeup', 'ex-m25-mcq', 'ex-m25-fill'],
+    quizId: 'quiz-module-25',
+    trackId: 'cro',
+  },
 ];
 
 export const DEV_MODULES: Module[] = [
